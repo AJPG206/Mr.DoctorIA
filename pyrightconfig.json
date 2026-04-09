@@ -1,0 +1,39 @@
+{
+  "pythonVersion": "3.14",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "off",
+  "venvPath": "${workspaceRoot}",
+  "venv": ".venv",
+  "extraPaths": [
+    "${workspaceRoot}/backend",
+    "${workspaceRoot}/ml_models/training",
+    "${workspaceRoot}/ml_models/inference",
+    "${workspaceRoot}"
+  ],
+  "include": ["${workspaceRoot}"],
+  "exclude": [
+    "**/__pycache__",
+    "**/node_modules",
+    ".git",
+    "**/.venv",
+    "**/.vscode",
+    "**/.env",
+    "**/*.egg-info",
+    "**/dist",
+    "**/build",
+    "**/.pytest_cache",
+    "**/.mypy_cache",
+    "**/.tox",
+    "**/venv",
+    "**/env",
+    "**/.env.*",
+    "**/.* "
+  ],
+  "reportMissingImports": "none",
+  "reportMissingModuleSource": "none",
+  "reportPrivateUsage": "none",
+  "reportUnusedClass": "none",
+  "reportUnusedFunction": "none",
+  "reportUnusedVariable": "none",
+  "reportUnusedImport": "none"
+}
