@@ -62,19 +62,19 @@ Observe."
 
 5. **RESULT PAGE** appears:
    ```
-   💊 Probable Migraña
+   ⚠️ No hay información suficiente para orientar un diagnóstico
    
-   Explanation: Dolor localizado...
-   Actions: Descansa, toma agua...
-   Warning: ⚠️ Busca médico si...
+   Una gravedad de 7 pide consultar a un médico hoy mismo
+   y explica cuándo ir a urgencias o llamar al 123.
    [Buscar clínica] [Telemedicina] [Nuevo análisis]
    ```
 
 **YOU SAY**:
 ```
-"Boom. Diagnosis in 30 seconds.
+"Notice what it did NOT do: it did not invent a diagnosis from one symptom.
 
-Clear explanation. Actionable steps. Warnings if critical.
+It says there is not enough basis, and tells her when to see a doctor.
+If she writes 'me duele el pecho', it sends her straight to the emergency room.
 
 NOW: Let me show you something special - Voice."
 ```
@@ -119,7 +119,7 @@ System auto-filled the field.
 
 Now it's just flow. Age → Severity → Result.
 
-Same diagnosis, same format. But accessible for voice-first users."
+Same rules, same answer, every time. But accessible for voice-first users."
 ```
 
 **ACTION**: Advance through flow quickly
@@ -129,8 +129,9 @@ Same diagnosis, same format. But accessible for voice-first users."
 
 **YOU SAY**:
 ```
-"This is the AI working. It's using 4 trained models.
-92.59% accuracy on internal testing.
+"Behind this are transparent safety rules, not a trained model yet.
+Alarm signs first. A suggestion only when the symptoms support it.
+We have not measured its accuracy on real patients, and we say so.
 
 But here's what's REALLY special..."
 ```
@@ -166,7 +167,7 @@ User: "Fiebre"  ──→  [webhook]  ────────→  "Age?" (NLP u
                                           
 User: "25"      ──→  [webhook]  ────────→  "Severity 1-10?"
                                           
-User: "7"       ──→  [webhook]  ────────→  "Probable Malaria... [ACTIONS]"
+User: "7"       ──→  [webhook]  ────────→  "Consulta hoy... [ACTIONS]"
 ```
 
 **YOU SAY**:
@@ -237,7 +238,7 @@ Our MVP meets 85-90% of them.
 
 *Count on fingers*:
 
-✅ Diagnosis accuracy: 92.59% (internal testing)
+✅ Safety: alarm signs are checked before any suggestion
 ✅ Privacy: HIPAA-compliant encryption + secure DB
 ✅ Accessibility: Voice, Text, SMS, huge fonts, Spanish
 ✅ Low-barrier: WhatsApp (no new app)
@@ -245,6 +246,7 @@ Our MVP meets 85-90% of them.
 ✅ Open source: Python + React stack
 
 What's missing:
+⏳ Diagnostic accuracy: not measured yet, there is no clinical data
 ⏳ Real-world clinical validation (running 3-month pilot in Bucaramanga)
 ⏳ Full audit trail (database logging in phase 2)
 ⏳ FDA discussions (we know the process, ready to start)
@@ -290,7 +292,7 @@ Next: Pilot in Bucaramanga + Cali (rural zones).
 Mr.DoctorIA: AI-powered diagnosis.
 Access: WhatsApp, SMS, Voice, Web.
 Reach: Everywhere a Colombian is.
-Accuracy: 92.59%.
+Accuracy: not measured yet. That is what the pilot is for.
 Cost: Free for users.
 
 This is healthcare that meets people where they are.
@@ -353,17 +355,20 @@ App is phase 3. Right now: accessibility > features."
 ### Q: "How accurate is the diagnosis?"
 **A**:
 ```
-"Internal validation: 92.59% accuracy.
+"We don't know yet, and we won't give a number we can't support.
 
-But we're honest: this is triage, not diagnosis.
-The system says 'Probable X'.
+Our training experiments used synthetic data with no real diseases,
+so their scores say nothing about patients. The app doesn't use them.
+
+This is triage, not diagnosis: rules that look for alarm signs first,
+suggest a condition only when several symptoms support it,
+and otherwise say there isn't enough information.
 We always say: SEE A DOCTOR.
 
 Our goal: reduce wasted trips to clinic for 'probably nothing'.
 Reduce ER visits for 'probably not urgent'.
 
-90% saves healthcare system money.
-100% accuracy isn't the goal. Smart routing is."
+Whether it achieves that is what the pilot has to measure."
 ```
 
 ### Q: "HIPAA compliance?"
@@ -387,11 +392,13 @@ We're ready for audit. Have the compliance doc if needed."
 ```
 "Critical question. Here's our approach:
 
-1. Conservative thresholds
-   If uncertain, recommend clinical review
+1. No basis, no diagnosis
+   If the symptoms don't support one, it says so and recommends review
 
 2. Safety flags
-   Any critical symptoms → URGENT flag + clinic recommendation
+   Recognised alarm signs → emergency room and 123, before any suggestion.
+   They are keyword rules: unusual wording can be missed, so every
+   other answer repeats when to seek urgent care.
 
 3. Ongoing validation
    Pilot tracks follow-up outcomes

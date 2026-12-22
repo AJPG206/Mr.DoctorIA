@@ -11,7 +11,7 @@
 ```
 LOGROS PRINCIPALES:
 ✅ Backend enterprise-grade (FastAPI + JWT + Fernet AES-256)
-✅ ML pipeline completo (4 modelos, 92.59% RF CV)
+⚠️ Reglas de síntomas con detección de urgencias; precisión clínica no medida
 ✅ HIPAA compliance framework (audit logging automático)
 ✅ Todos los tests validados (6/6 pasando)
 ✅ 200+ páginas de documentación excepcional

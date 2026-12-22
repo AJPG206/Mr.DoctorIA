@@ -98,9 +98,9 @@ class PredictionRequest(BaseModel):
     symptoms: List[str]
     age: int = Field(..., ge=0, le=120)
     gender: str = Field(..., pattern="^[MF]$")
-    severity: Optional[float] = Field(default=5.0, ge=0.0, le=10.0)
-    duration_days: Optional[int] = Field(default=0, ge=0)
-    model_name: Optional[str] = Field(default="gradient_boosting")
+    severity: Optional[float] = Field(default=None, ge=0.0, le=10.0)  # None = unknown
+    duration_days: Optional[int] = Field(default=None, ge=0)  # None = unknown
+    model_name: Optional[str] = None  # Ignored: the response says what was used
 
 
 class PredictionCreate(PredictionBase):

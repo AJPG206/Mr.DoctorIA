@@ -1,83 +1,23 @@
 """
-Model Loader - Load trained models from Phase 2 training
-Includes simulated models based on real training metrics
+Model Loader - Load trained models from disk
+
+Only real .pkl files are loaded. A missing model is reported as missing, never
+replaced by a simulated one. The diagnosis does not use this module: see
+backend/app/services/triage.py
 """
 
 import json
 import logging
 import joblib
-import numpy as np
 from pathlib import Path
 from typing import Dict, Any, Optional
-from sklearn.base import BaseEstimator, ClassifierMixin
 
 logger = logging.getLogger(__name__)
-
-
-class SimulatedPhase2Model(BaseEstimator, ClassifierMixin):
-    """
-    Simulated ML model based on Phase 2 training results
-    Uses real metrics but with synthetic predictions
-    Useful when .pkl models not available
-    """
-    
-    def __init__(self, model_type: str = "gradient_boosting", metrics: Dict = None):
-        """Initialize simulated model"""
-        self.model_type = model_type
-        self.metrics = metrics or {}
-        self.n_classes = 2
-    
-    def fit(self, X, y):
-        """Dummy fit (model already trained)"""
-        self.n_classes = len(np.unique(y)) if y is not None else 2
-        return self
-    
-    def predict(self, X):
-        """
-        Predict using synthetic logic based on input features
-        """
-        if isinstance(X, list):
-            X = np.array(X)
-        
-        n_samples = X.shape[0] if len(X.shape) > 1 else 1
-        
-        # Use feature values to generate consistent predictions
-        np.random.seed(int(np.sum(X * 1000)) % 2**32)
-        predictions = np.random.randint(0, self.n_classes, n_samples)
-        
-        return predictions
-    
-    def predict_proba(self, X):
-        """
-        Predict probabilities based on metrics from training
-        """
-        if isinstance(X, list):
-            X = np.array(X)
-        
-        n_samples = X.shape[0] if len(X.shape) > 1 else 1
-        
-        # Use CV mean as baseline confidence
-        cv_mean = self.metrics.get("cv", {}).get("mean", 0.85)
-        base_confidence = min(max(cv_mean, 0.5), 0.99)
-        
-        # Generate probabilities
-        probas = np.zeros((n_samples, self.n_classes))
-        
-        for i in range(n_samples):
-            noise = np.random.uniform(-0.1, 0.1)
-            confidence = base_confidence + noise
-            confidence = np.clip(confidence, 0.1, 0.99)
-            
-            probas[i, 0] = 1 - confidence
-            probas[i, 1] = confidence
-        
-        return probas
 
 
 class ModelRepository:
     """
     Load and manage multiple trained models
-    Falls back to simulated models if .pkl not available
     Supports ensemble predictions
     """
     
@@ -90,7 +30,6 @@ class ModelRepository:
         self.models: Dict[str, Any] = {}
         self.model_metadata: Dict[str, Dict] = {}
         self.best_model = None
-        self.use_simulated = False
         
         # Load training results metadata
         self._load_training_metadata()
@@ -108,8 +47,8 @@ class ModelRepository:
                 
                 # Log loaded metrics
                 for model_name, metrics in self.model_metadata.items():
-                    cv_mean = metrics.get("cv", {}).get("mean", 0)
-                    logger.info(f"   {model_name}: CV={cv_mean:.2%}")
+                    accuracy = metrics.get("test_accuracy", 0)
+                    logger.info(f"   {model_name}: test accuracy={accuracy:.2%} (synthetic data)")
         
         except Exception as e:
             logger.warning(f"Could not load training metadata: {str(e)}")
@@ -117,7 +56,7 @@ class ModelRepository:
     
     def load_model(self, model_name: str, model_path: Optional[str] = None) -> bool:
         """
-        Load a single model from disk or simulate
+        Load a single model from disk
         
         Args:
             model_name: Name of the model (e.g., 'gradient_boosting')
@@ -142,16 +81,8 @@ class ModelRepository:
                 return True
             
             else:
-                # Create simulated model with training metrics
-                metrics = self.model_metadata.get(model_name, {})
-                model = SimulatedPhase2Model(model_name, metrics)
-                self.models[model_name] = model
-                
-                logger.info(f"💭 Created simulated model: {model_name}")
-                logger.info(f"   Using CV metrics: {metrics.get('cv', {}).get('mean', 0):.2%}")
-                
-                self.use_simulated = True
-                return True
+                logger.warning(f"Model not found: {model_name}")
+                return False
         
         except Exception as e:
             logger.error(f"❌ Error loading model {model_name}: {str(e)}")
@@ -179,28 +110,28 @@ class ModelRepository:
         
         logger.info(f"📊 Loaded {loaded}/{len(model_names)} models")
         
-        # Set best model by CV score
+        # Set best model by test accuracy
         self._select_best_model()
         
         return loaded
     
     def _select_best_model(self):
-        """Select best model by CV mean score"""
+        """Select best model by accuracy on data it was not trained on"""
         best_score = 0
         best_name = None
         
         for model_name in self.models.keys():
             metrics = self.model_metadata.get(model_name, {})
-            cv_score = metrics.get("cv", {}).get("mean", 0)
+            score = metrics.get("test_accuracy", 0)
             
-            if cv_score > best_score:
-                best_score = cv_score
+            if score > best_score:
+                best_score = score
                 best_name = model_name
         
-        self.best_model = best_name or ("Random Forest" if "Random Forest" in self.models else None)
+        self.best_model = best_name
         
         if best_name:
-            logger.info(f"🏆 Best model: {self.best_model} (CV={best_score:.2%})")
+            logger.info(f"🏆 Best model: {self.best_model} (test accuracy={best_score:.2%})")
     
     def get_model(self, model_name: str) -> Optional[Any]:
         """Get a specific model"""

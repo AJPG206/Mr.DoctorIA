@@ -34,7 +34,7 @@
 ### ✅ FASE 1 COMPLETADA (ML Training)
 - ✅ Descarga y preparación de datos sintéticos
 - ✅ Implementación de SMOTE (balanceo de clases)
-- ✅ 4 modelos entrenados (RF, GB, LR, Diabetes)
+- ✅ Experimentos con RF, GB y LR sobre datos sintéticos (no miden precisión diagnóstica)
 - ✅ Validación cruzada implementada
 - ✅ Métricas exportadas a JSON
 
@@ -134,23 +134,15 @@ Pendiente (Low Priority):
 - Additional headers (CSP, X-Frame-Options)
 ```
 
-### 3. ML Models (85/100)
+### 3. ML Models
 ```
-✅ 4/4 Models Loaded
-   1. Random Forest (CV: 92.59%) ⭐ BEST
-   2. Gradient Boosting (CV: 88.08%)
-   3. Logistic Regression (CV: 47.0%)
-   4. Diabetes (Mock/Fallback model)
+⚠️ No trained models in the repository
+   The diagnosis uses symptom rules (backend/app/services/triage.py)
+   Clinical accuracy: not measured
 
 ✅ Model Repository
    - Automatic model loading
-   - Fallback to simulation if .pkl missing
    - Metrics caching
-
-✅ SimulatedPhase2Model
-   - Mock model compatible with scikit-learn
-   - Uses real CV metrics for calibration
-   - Reproducible predictions (seed-based)
 
 ✅ Prediction Service
    - make_prediction() with confidence scoring
@@ -159,7 +151,7 @@ Pendiente (Low Priority):
    - _get_diagnosis_label() (class → diagnosis name)
 
 Challenge (For Phase 3):
-- Accuracy on test set: 44% (with synthetic data)
+- Accuracy on test set: 27-48% (synthetic data without diseases)
 - Improvement needed: Need real DDxPlus data
 - Potential with real data: 65-72%
 ```
@@ -278,7 +270,7 @@ Timeline: 2-3 hours for experienced React dev
 | No autenticación | JWT framework | ✅ FIXED |
 | No encriptación | Fernet AES-256 | ✅ FIXED |
 | Logging no seguro | AuditLogger con anonymization | ✅ FIXED |
-| Modelos no integrados | ModelRepository + SimulatedPhase2Model | ✅ FIXED |
+| Modelos no integrados | ModelRepository (sin modelos simulados) | ✅ FIXED |
 
 ### 🟡 MEDIUM (No bloqueante)
 | Problema | Impacto | Solución | Tiempo |
@@ -463,14 +455,14 @@ Compliance: HIPAA Ready ✅
 - **Score**: 82/100
 - **Tests**: 6/6 ✅
 - **Security**: HIPAA Compliant ✅
-- **ML Models**: 4/4 Loaded ✅
+- **ML Models**: Not trained; symptom rules in use ⚠️
 - **Backend**: Fully Functional ✅
 - **Frontend**: Ready for Implementation 📦
 
 ### Listo Para
 ✅ Hackathon Demo (with Phase 3 implementation)
 ✅ Production Deployment (with minor enhancements)
-✅ Clinical Use (pending Phase 3B accuracy improvement)
+❌ Clinical Use (needs a model or rules validated by clinicians on real cases)
 
 ### Próximo Paso
 🚀 **INICIAR FASE 3: FRONTEND IMPLEMENTATION**

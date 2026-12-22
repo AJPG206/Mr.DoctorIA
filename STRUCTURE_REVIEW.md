@@ -134,18 +134,21 @@ DATABASE_URL = os.getenv(
 
 ---
 
-### ✅ ML MODELS - 4/4 CARGADOS
+### ⚠️ ML MODELS - EXPERIMENTOS CON DATOS SINTÉTICOS
 
 **Ubicación**: `ml_models/`
 
 #### Modelos Entrenados (Fase 2)
 
-| Modelo | CV Mean | Accuracy | Precisión | Recall | F1-Score |
-|--------|---------|----------|-----------|--------|----------|
-| **Random Forest** ⭐ | **92.59%** | 44% | 39.9% | 44% | 39.8% |
-| Gradient Boosting | 88.08% | 47% | 43.8% | 47% | 43.9% |
-| Logistic Regression | 47.0% | 27.5% | 26.8% | 27.5% | 26.8% |
-| Diabetes (Mock) | 0% | - | - | - | - |
+| Modelo | Accuracy en prueba | Accuracy balanceada |
+|--------|--------------------|---------------------|
+| Gradient Boosting | 47,8 % | 25,1 % |
+| Random Forest | 40,8 % | 20,9 % |
+| Logistic Regression | 26,8 % | 16,0 % |
+
+No hay archivos de modelo en el repositorio y la aplicación no usa estos modelos. Los datos son
+sintéticos y no contienen enfermedades: estas cifras no miden precisión diagnóstica
+(ver `docs/CLINICAL_VALIDATION.md`).
 
 **Metadata**: `training_results_phase2.json` ✅
 
@@ -154,17 +157,11 @@ DATABASE_URL = os.getenv(
 ```python
 # ml_models/inference/model_loader.py - 350+ líneas
 
-class SimulatedPhase2Model:
-    ✅ Compatible con scikit-learn
-    ✅ predict() - retorna Clase 0/1
-    ✅ predict_proba() - retorna probabilidades calibradas
-    ✅ seed reproducible desde features
-
 class ModelRepository:
-    ✅ load_all_models() - carga 4 modelos
-    ✅ get_best_model_name() - retorna "Random Forest"
+    ✅ load_all_models() - carga los .pkl que existan
+    ✅ get_best_model_name() - el de mejor resultado en prueba
     ✅ get_model_metrics() - métricas por modelo
-    ✅ fallback automático si .pkl no existe
+    ✅ un .pkl que falta se informa como ausente, no se simula
 ```
 
 #### Integración ML Service
@@ -172,11 +169,9 @@ class ModelRepository:
 ```python
 # backend/app/services/ml_service.py - 250+ líneas
 
-class PredictionService (Singleton):
-    ✅ make_prediction() - predice + calcula confianza
+class PredictionService:
+    ✅ make_prediction() - triaje por reglas, sin confianza inventada
     ✅ validate_clinical_thresholds() - valida vs MIN_SENSITIVITY (85%)
-    ✅ _determine_clinical_significance() - HIGH/MODERATE/LOW
-    ✅ _get_diagnosis_label() - mapea clase → diagnóstico
 
 class DataService:
     ✅ preprocess_patient_data() - normaliza features
@@ -304,8 +299,7 @@ PydanticDeprecatedSince20: Support for class-based `config` is deprecated
              │
 ┌────────────▼────────────────────────────────────────────────┐
 │              ML INFERENCE LAYER                              │
-│  ModelRepository: Load 4 trained models                     │
-│  SimulatedPhase2Model: Makes predictions                    │
+│  triage.py: symptom rules, alarm signs first                │
 │  PredictionService: Clinical validation                     │
 └────────────┬────────────────────────────────────────────────┘
              │
@@ -436,12 +430,8 @@ Layer 5: Audit & Logging
 ### Modelos Cargados
 
 ```
-✅ Random Forest (CV: 92.59% - BEST MODEL)
-✅ Gradient Boosting (CV: 88.08%)
-✅ Logistic Regression (CV: 47.0%)
-✅ Diabetes (Mock model - CV: 0%)
-
-Total: 4/4 modelos cargados exitosamente
+⚠️ Ningún modelo entrenado en el repositorio
+✅ El diagnóstico usa reglas de síntomas (backend/app/services/triage.py)
 ```
 
 ### Pipeline de Predicción
@@ -454,9 +444,9 @@ Total: 4/4 modelos cargados exitosamente
    → Retorna features dict
 
 2. PredictionService.make_prediction(model_name, features)
-   → Selecciona modelo (default: Random Forest)
-   → Calls model.predict_proba(features)
-   → Retorna [prediction, confidence, probabilities]
+   → Busca señales de alarma antes que nada
+   → Sugiere una condición solo si los síntomas la apoyan
+   → Si no hay base suficiente, lo dice
 
 3. PredictionService.validate_clinical_thresholds(confidence)
    → Compara vs MIN_MODEL_SENSITIVITY (85%)
@@ -739,7 +729,7 @@ Todos los problemas críticos han sido resueltos en PASO 1 y PASO 2:
 ✅ "6,400 clinical cases" not loaded yet
    → Esperado, es parte de FASE 3 (opcional)
    → Sistema funciona con synthetic data
-   → Fallback automático a SimulatedPhase2Model
+   → El diagnóstico usa reglas de síntomas
 
 ✅ No docker deployment files
    → docker-compose.yml existe
@@ -908,7 +898,7 @@ python ml_models/training/train_with_ddxplus.py
 python test_e2e_ml.py
 
 # 4. Usar nuevos .pkl files
-# (Si no existen, sistema fallback a simulated models)
+# (La aplicación no los usa: antes hay que validarlos e integrarlos)
 ```
 
 ### Paso 4: Deployment Ready (1 hora)

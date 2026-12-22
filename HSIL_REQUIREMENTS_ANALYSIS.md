@@ -20,7 +20,7 @@ Transcripción del brief:
 
 | Requisito | Descripción | Status | Implementación Actual | Gap |
 |-----------|-------------|--------|----------------------|-----|
-| **1. AI/ML Revolution** | Sistema AI/ML para diagnosis | ✅ **SÍ** | 4 modelos ML entrenados (92.59% CV) | 0% |
+| **1. AI/ML Revolution** | Sistema AI/ML para diagnosis | ⚠️ **PARCIAL** | Reglas de síntomas; sin modelo entrenado ni precisión clínica medida | Modelo con datos reales |
 | **2. Data Enhancement** | Análisis mejorado de datos | ✅ **SÍ** | Preprocessing + Normalización | 0% |
 | **3. Pattern Identification** | Identificar patrones en síntomas | ✅ **SÍ** | ML pipeline con 100+ features | 0% |
 | **4. Predictive Analytics** | Análisis predictivo mejorado | ✅ **SÍ** | Predicciones probabilísticas | 0% |
@@ -35,14 +35,13 @@ Transcripción del brief:
 
 ## 🟢 LO QUE SÍ CUMPLE (70%)
 
-### 1. **AI/ML Revolution** ✅ COMPLETO
+### 1. **AI/ML Revolution** ⚠️ PARCIAL
 
 ```
 Implementado:
-├─ Random Forest (92.59% CV - MEJOR)
-├─ Gradient Boosting (88.08%)
-├─ Logistic Regression (47%)
-├─ Diabetes Model (fallback)
+├─ Reglas de síntomas con detección de urgencias (lo que usa la aplicación)
+├─ Experimentos con datos sintéticos (Random Forest 40,8 %, Gradient Boosting 47,8 % en prueba)
+│  No contienen enfermedades reales: no miden precisión diagnóstica
 ├─ 100+ features (síntomas, antecedentes)
 └─ Clinical validation framework
 
@@ -86,16 +85,15 @@ Pipeline Completo:
 │  └─ Probability calibration
 ├─ Output: 
 │  ├─ Diagnosis
-│  ├─ Confidence (0-100%)
+│  ├─ Confidence: vacía mientras no haya un modelo validado
 │  ├─ Clinical significance (HIGH/MOD/LOW)
 │  └─ Metrics (sensitivity, specificity)
 └─ Status: HIPAA compliant
 
 Accuracy:
 ├─ Train: 100% (overfitting signal)
-├─ Test: 44% (synthetic data)
-├─ Expected: 65-72% (real data)
-└─ CV Mean: 92.59% (Random Forest)
+├─ Test: 27-48% (synthetic data)
+└─ Con pacientes reales: no medida
 ```
 
 **Evidencia**: `training_results_phase2.json` (métricas)

@@ -36,9 +36,9 @@
 
 ### ✅ ML PIPELINE
 ```
-✅ 4 Trained Models             (92.59% best accuracy)
+✅ Symptom Rules                (alarm signs first; accuracy not measured)
 ✅ Model Inference              (existing /api/v1/diagnosis/predict)
-✅ Confidence Scoring           (probability calculation)
+⏳ Confidence Scoring           (needs a validated model)
 ✅ NLP Symptom Extraction       (spaCy Spanish NLP)
 ✅ Domain Validation            (clinical thresholds)
 ```
@@ -180,7 +180,7 @@ curl http://localhost:8000/api/v1/diagnosis/predict \
 
 9:00-10:00  Compliance Story
 □ List HSIL requirements met (85-90%)
-□ Mention: "92.59% accuracy"
+□ Mention: "Alarm signs first, and we do not claim an accuracy we have not measured"
 □ What's pending: "Clinical validation in Bucaramanga"
 
 10:00-11:00 Differentiators
@@ -372,7 +372,7 @@ ASPIRATIONAL (to dominate):
 - ✅ Strong narrative (accessibility + Colombian context)
 - ✅ Clear differentiators (WhatsApp, SMS, Voice, simple)
 - ✅ Compliance story (85-90% HSIL requirements)
-- ✅ Clinical credibility (4 ML models, 92.59% accuracy)
+- ⏳ Clinical credibility (alarm signs checked first; accuracy still to be measured)
 - ✅ Professional documentation
 - ✅ Detailed demo script
 
