@@ -62,6 +62,12 @@ class ClinicalCaseResponse(BaseModel):
 
 # ==================== Traditional Mr.DoctorIA Schemas ====================
 
+class LoginRequest(BaseModel):
+    """Sign-in credentials"""
+    username: str
+    password: str
+
+
 class PatientBase(BaseModel):
     """Base patient schema"""
     age: Optional[int] = None
@@ -70,7 +76,11 @@ class PatientBase(BaseModel):
 
 class PatientCreate(PatientBase):
     """Patient creation schema"""
-    patient_id: str = Field(..., description="De-identified patient ID")
+    patient_id: str = Field(
+        ..., min_length=1, max_length=50, description="De-identified patient ID"
+    )
+    age: Optional[int] = Field(default=None, ge=0, le=120)
+    gender: Optional[str] = Field(default=None, max_length=10)
     clinical_case_id: Optional[int] = None  # Link to DDxPlus case
 
 class PatientResponse(PatientBase):
@@ -79,7 +89,7 @@ class PatientResponse(PatientBase):
     patient_id: str
     clinical_case_id: Optional[int] = None
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None  # Empty until the first change
     
     class Config:
         from_attributes = True
@@ -120,7 +130,7 @@ class PredictionResponse(PredictionBase):
     validated_by_clinician: bool
     clinician_notes: Optional[str] = None
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None  # Empty until the first change
     
     class Config:
         from_attributes = True

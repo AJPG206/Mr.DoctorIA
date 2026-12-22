@@ -3,8 +3,13 @@ Backend Configuration - Loads from environment variables
 NEVER hardcode secrets here
 """
 
+import logging
 import os
+import secrets
+from cryptography.fernet import Fernet
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 # Load .env file
 load_dotenv()
@@ -26,18 +31,23 @@ DB_USER = os.getenv("DB_USER", "mr_doctor")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "password")
 
 # ========== SECURITY ==========
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
+# Sample keys are public in the repository: anyone could sign valid tokens with them
+SAMPLE_SECRET_KEYS = {
+    "",
+    "your-secret-key-change-in-production",
+    "dev-secret-key-change-in-production",
+}
+SECRET_KEY = os.getenv("SECRET_KEY", "")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY", None)
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY", "")
 
 # ========== ENVIRONMENT ==========
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
-# ========== HIPAA COMPLIANCE ==========
-ENABLE_ENCRYPTION = os.getenv("ENABLE_ENCRYPTION", "True").lower() == "true"
+# ========== PRIVACY ==========
 ENABLE_AUDIT_LOG = os.getenv("ENABLE_AUDIT_LOG", "True").lower() == "true"
 LOG_SENSITIVE_DATA = os.getenv("LOG_SENSITIVE_DATA", "False").lower() == "true"
 REQUIRE_CLINICAL_REVIEW = os.getenv("REQUIRE_CLINICAL_REVIEW", "True").lower() == "true"
@@ -58,12 +68,27 @@ CORS_ORIGINS = os.getenv(
 ).split(",")
 
 # ========== VALIDATION ==========
+def _is_fernet_key(key: str) -> bool:
+    try:
+        Fernet(key.encode())
+        return True
+    except ValueError:
+        return False
+
+
 if ENVIRONMENT == "production":
-    assert SECRET_KEY != "your-secret-key-change-in-production", \
-        "❌ PRODUCTION: SECRET_KEY must be changed!"
-    assert ENCRYPTION_KEY is not None, \
-        "❌ PRODUCTION: ENCRYPTION_KEY must be set!"
-    assert DEBUG is False, \
-        "❌ PRODUCTION: DEBUG must be False!"
-    assert REQUIRE_CLINICAL_REVIEW is True, \
-        "❌ PRODUCTION: REQUIRE_CLINICAL_REVIEW must be True!"
+    _problems = [
+        message for is_wrong, message in (
+            (SECRET_KEY in SAMPLE_SECRET_KEYS, "SECRET_KEY must be set to a private value"),
+            (not _is_fernet_key(ENCRYPTION_KEY), "ENCRYPTION_KEY must be a valid Fernet key"),
+            (DEBUG, "DEBUG must be False"),
+            (not REQUIRE_CLINICAL_REVIEW, "REQUIRE_CLINICAL_REVIEW must be True"),
+        ) if is_wrong
+    ]
+    if _problems:
+        raise RuntimeError("Unsafe production configuration: " + "; ".join(_problems))
+elif SECRET_KEY in SAMPLE_SECRET_KEYS:
+    SECRET_KEY = secrets.token_urlsafe(32)
+    logger.warning(
+        "SECRET_KEY is not set: using a temporary one, sessions end when the server restarts"
+    )

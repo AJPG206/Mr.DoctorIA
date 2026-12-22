@@ -1,15 +1,14 @@
 """
 Mr.DoctorIA Backend - FastAPI Application
 Main entry point for the healthcare automation system
-HIPAA-compliant security built-in
 """
 
 import logging
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBearer
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from typing import List
 
 # Configure logging
@@ -17,18 +16,23 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Import config
-from backend.config import CORS_ORIGINS, ENVIRONMENT, DEBUG
+from backend.config import (
+    ACCESS_TOKEN_EXPIRE_MINUTES, CORS_ORIGINS, ENVIRONMENT, DEBUG
+)
+from backend.app.database import get_db
+from backend.app.schemas.schemas import LoginRequest
+from backend.app.utils.encryption import EncryptionError
 from backend.app.utils.security import (
     TokenManager,
-    EncryptionManager,
-    verify_token,
+    authenticate_user,
+    get_current_user,
     AuditLogger
 )
 
 # Initialize FastAPI app with security settings
 app = FastAPI(
     title="Mr.DoctorIA API",
-    description="AI-powered Healthcare Automation System - HIPAA Compliant",
+    description="AI-powered Healthcare Automation System",
     version="0.1.0",
     docs_url="/docs" if DEBUG else None,  # Disable docs in production
     redoc_url="/redoc" if DEBUG else None,
@@ -43,9 +47,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
-
-# Initialize security managers
-encryption_manager = EncryptionManager()
 
 # ========== PUBLIC ENDPOINTS (NO AUTH REQUIRED) ==========
 
@@ -75,41 +76,27 @@ async def root():
 # ========== AUTH ENDPOINTS ==========
 
 @app.post("/api/v1/auth/login", tags=["Authentication"])
-async def login(username: str, password: str):
+def login(credentials: LoginRequest, db: Session = Depends(get_db)):
     """
     Login endpoint - returns JWT token
     
-    Args:
-        username: User credentials
-        password: User password
-        
-    Returns:
-        JWT token for authenticated requests
+    Users are created with: python -m backend.scripts.create_user <username>
     """
-    from backend.app.utils.security import PasswordManager
+    if not authenticate_user(db, credentials.username, credentials.password):
+        AuditLogger.log_error("unknown", "LOGIN_FAILED", {"username": credentials.username})
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     
-    # TODO: Validate against database
-    # This is a placeholder - integrate with user database
+    AuditLogger.log_access(credentials.username, "LOGIN", "authentication")
     
-    if username == "demo" and password == "demo":
-        # Create token with user ID
-        token_data = {"sub": username}
-        token = TokenManager.create_access_token(token_data)
-        
-        AuditLogger.log_access(username, "LOGIN", "authentication")
-        
-        return {
-            "access_token": token,
-            "token_type": "bearer",
-            "expires_in": 1800  # 30 minutes
-        }
-    
-    AuditLogger.log_error("unknown", "LOGIN_FAILED", {"username": username})
-    
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid credentials",
-    )
+    return {
+        "access_token": TokenManager.create_access_token({"sub": credentials.username}),
+        "token_type": "bearer",
+        "expires_in": ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    }
 
 # ========== PUBLIC PREDICTION ENDPOINT (NO AUTH REQUIRED) ==========
 
@@ -168,10 +155,8 @@ async def predict_demo(request: PredictionRequest):
 # ========== PROTECTED ENDPOINTS (AUTH REQUIRED) ==========
 
 @app.get("/api/v1/user/profile", tags=["User"])
-async def get_user_profile(current_user = Depends(verify_token)):
+async def get_user_profile(user_id: str = Depends(get_current_user)):
     """Get current user profile - REQUIRES AUTH"""
-    user_id = current_user.get("sub")
-    
     AuditLogger.log_access(user_id, "VIEW_PROFILE", "user")
     
     return {
@@ -205,7 +190,18 @@ async def http_exception_handler(request, exc):
     
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail}
+        content={"detail": exc.detail},
+        headers=exc.headers
+    )
+
+@app.exception_handler(EncryptionError)
+async def encryption_exception_handler(request, exc):
+    """Patient data cannot be read or written without the right key"""
+    logger.error(f"Encryption error: {exc}")
+    
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Patient data encryption is not configured correctly"}
     )
 
 @app.exception_handler(Exception)
@@ -213,15 +209,9 @@ async def general_exception_handler(request, exc):
     """Handle general exceptions - NEVER expose internals"""
     logger.error(f"Unhandled Exception: {str(exc)}", exc_info=True)
     
-    # Never expose internal error details in production
-    if ENVIRONMENT == "production":
-        detail = "Internal server error"
-    else:
-        detail = str(exc)
-    
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": detail}
+        content={"detail": "Internal server error"}
     )
 
 if __name__ == "__main__":

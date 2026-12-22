@@ -156,7 +156,7 @@ cd frontend
 
 ## 🔐 Security Notes
 
-- ✅ HIPAA compliance framework in place
+- ✅ Audit logging in place (no HIPAA certification)
 - ✅ Encryption enabled for sensitive data
 - ✅ JWT authentication configured
 - ✅ Audit logging enabled

@@ -238,7 +238,7 @@ Our MVP meets 85-90% of them.
 *Count on fingers*:
 
 ✅ Diagnosis accuracy: 92.59% (internal testing)
-✅ Privacy: HIPAA-compliant encryption + secure DB
+✅ Privacy: encrypted patient data + login required
 ✅ Accessibility: Voice, Text, SMS, huge fonts, Spanish
 ✅ Low-barrier: WhatsApp (no new app)
 ✅ Scalable: Multi-tenant, cloud-ready
@@ -373,8 +373,8 @@ Reduce ER visits for 'probably not urgent'.
 not our main constraint—it's Colombian healthcare law.
 
 That said: 
-- AES-256 encryption at rest
-- TLS 1.3 in transit
+- Patient clinical data encrypted at rest (Fernet, AES-128)
+- We have not been audited or certified yet
 - No data sharing with third parties
 - User consent explicit
 - Data retention: 90 days (configurable)

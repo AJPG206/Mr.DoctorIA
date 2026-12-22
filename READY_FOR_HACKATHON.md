@@ -176,7 +176,7 @@ curl http://localhost:8000/api/v1/diagnosis/predict \
 7:30-9:00   Demo Part 4: SMS + Accessibility
 □ Explain: "SMS works without internet"
 □ Explain: "Voice-to-speech for low-literacy"
-□ Mention: "HIPAA-compliant + secure"
+□ Mention: "patient data encrypted, login required"
 
 9:00-10:00  Compliance Story
 □ List HSIL requirements met (85-90%)
@@ -298,7 +298,7 @@ EXPECTED (to win):
 ✅ Voice input works
 ✅ WhatsApp flow explained well
 ✅ SMS fallback mentioned
-✅ HIPAA/compliance mentioned
+✅ Security mentioned (no HIPAA certification claimed)
 ✅ Accessibility-first narrative clear
 ✅ Colombian context evident
 
@@ -346,7 +346,7 @@ ASPIRATIONAL (to dominate):
 
 ### Questions about compliance
 ```
-"Great question. Here's our HIPAA approach: [answer]
+"Great question. We are not HIPAA certified. Here's how we protect data: [answer]
  We have detailed docs. Full audit trail coming in phase 2."
 → Reference ACTION_PLAN_OPCION_A.md
 ```

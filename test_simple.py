@@ -1,6 +1,7 @@
 """Simple diagnosis test script"""
-import requests
 import json
+import os
+import requests
 import time
 
 BASE_URL = "http://localhost:8000"
@@ -18,7 +19,10 @@ print()
 
 # Login
 print("Authenticating...")
-response = requests.post(LOGIN_URL, params={"username": "demo", "password": "demo"})
+response = requests.post(LOGIN_URL, json={
+            "username": os.environ["DOCTORIA_USER"],
+            "password": os.environ["DOCTORIA_PASSWORD"],
+        })
 
 if response.status_code != 200:
     print(f"Error: {response.text}")
@@ -39,6 +43,12 @@ payload = {
     "severity": 6,
     "model_name": "gradient_boosting"
 }
+
+requests.post(
+    f"{BASE_URL}/api/v1/patients/",
+    json={"patient_id": payload["patient_id"]},
+    headers=headers,
+)
 
 print(f"Making prediction with payload:")
 print(json.dumps(payload, indent=2))

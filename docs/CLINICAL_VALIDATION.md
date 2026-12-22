@@ -62,7 +62,7 @@ Area Under the Receiver Operating Characteristic Curve
 
 ---
 
-## HIPAA Compliance in ML Context
+## Privacy Goals in ML Context
 
 ### Data Privacy
 - ✅ De-identify all training data

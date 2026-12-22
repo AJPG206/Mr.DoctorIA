@@ -58,8 +58,13 @@ class TestDataService:
     
     def test_calculate_clinical_metrics(self):
         """Test metrics calculation"""
-        metrics = DataService.calculate_clinical_metrics([])
-        assert "sensitivity" in metrics
-        assert "specificity" in metrics
-        assert "ppv" in metrics
-        assert "npv" in metrics
+        for predictions in ([], [{"confidence": 0.9}]):
+            metrics = DataService.calculate_clinical_metrics(predictions)
+            # Without confirmed diagnoses these cannot be known
+            for name in ("sensitivity", "specificity", "ppv", "npv"):
+                assert metrics[name] is None
+            assert metrics["total_predictions"] == len(predictions)
+    
+    def test_average_ignores_unknown_confidence(self):
+        metrics = DataService.calculate_clinical_metrics([{"confidence": 0.8}, {"confidence": None}])
+        assert metrics["average_confidence"] == 0.8

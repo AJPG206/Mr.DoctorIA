@@ -7,6 +7,7 @@ from sqlalchemy import Column, Integer, String, DateTime, Text, Boolean, Float, 
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from backend.app.database import Base
+from backend.app.utils.encryption import Encrypted
 
 # ==================== DDxPlus Models ====================
 
@@ -98,6 +99,18 @@ class CaseEvidence(Base):
 
 # ==================== Traditional Mr.DoctorIA Models ====================
 
+class User(Base):
+    """Person who can sign in. Created with backend/scripts/create_user.py"""
+    __tablename__ = "users"
+    __table_args__ = {'extend_existing': True}
+    
+    id = Column(Integer, primary_key=True)
+    username = Column(String(50), unique=True, nullable=False)
+    password_hash = Column(String(60), nullable=False)  # bcrypt
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class Patient(Base):
     """Patient model - De-identified wrapper for clinical cases"""
     __tablename__ = "patients"
@@ -106,9 +119,9 @@ class Patient(Base):
     id = Column(Integer, primary_key=True)
     patient_id = Column(String(50), unique=True, nullable=False)  # De-identified ID
     clinical_case_id = Column(Integer, ForeignKey('clinical_cases.id'))  # Link to DDxPlus case
-    age = Column(Integer)
-    gender = Column(String(10))
-    medical_history = Column(Text)
+    age = Column(Encrypted)
+    gender = Column(Encrypted)
+    medical_history = Column(Encrypted)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
@@ -128,11 +141,11 @@ class Prediction(Base):
     condition_id = Column(Integer, ForeignKey('conditions.id'))
     
     model_name = Column(String(100), nullable=False)
-    prediction_text = Column(String(255))  # Predicted diagnosis
-    prediction_data = Column(JSON)  # Full prediction data with probabilities
+    prediction_text = Column(Encrypted)  # Predicted diagnosis
+    prediction_data = Column(Encrypted)  # Full prediction data with probabilities
     confidence_score = Column(Float)
     validated_by_clinician = Column(Boolean, default=False)
-    clinician_notes = Column(Text)
+    clinician_notes = Column(Encrypted)
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -144,7 +157,7 @@ class Prediction(Base):
 
 
 class AuditLog(Base):
-    """HIPAA Compliance audit log"""
+    """Audit log"""
     __tablename__ = "audit_logs"
     __table_args__ = {'extend_existing': True}
     

@@ -69,11 +69,8 @@ def test_end_to_end_prediction():
     metrics = DataService.calculate_clinical_metrics([ml_result])
     
     print(f"\n6️⃣  CLINICAL METRICS")
-    print(f"   Sensitivity: {metrics['sensitivity']:.1%}")
-    print(f"   Specificity: {metrics['specificity']:.1%}")
-    print(f"   Positive Predictive Value: {metrics['ppv']:.1%}")
-    print(f"   Negative Predictive Value: {metrics['npv']:.1%}")
-    print(f"   Compliance: {metrics['compliance_status']}")
+    print(f"   Average confidence: {metrics['average_confidence']}")
+    print(f"   {metrics['message']}")
     
     # Final result
     prediction_result = {

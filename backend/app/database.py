@@ -7,16 +7,13 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Load config from environment variables
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://user:password@localhost:5432/mr_doctoría_db"
-)
+from backend.config import DATABASE_URL
 
 # Create engine with security settings
 engine = create_engine(
     DATABASE_URL,
     echo=os.getenv("DEBUG", "False").lower() == "true",  # Only log SQL in debug mode
+    hide_parameters=True,  # Keep patient data out of logs and error messages
     pool_pre_ping=True,  # Test connections before using
     pool_recycle=3600,  # Recycle connections every hour
 )
