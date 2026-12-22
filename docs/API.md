@@ -105,6 +105,52 @@ GET /predictions/{prediction_id}
 }
 ```
 
+#### Triage Symptoms (demo, no authentication)
+```http
+POST /predictions/demo
+Content-Type: application/json
+
+{
+  "symptoms": ["me duele el pecho"],
+  "age": 45,
+  "severity": 6
+}
+```
+`age` (0-120, 0 = under one year) and `severity` (0-10) are optional; leave them out when unknown.
+
+**Response**:
+```json
+{
+  "status": "emergency",
+  "is_emergency": true,
+  "triage_level": "emergency",
+  "title": "Busca atención de urgencias ahora",
+  "message": "Lo que describes puede ser una emergencia. ...",
+  "red_flags": [{"code": "dolor_pecho", "message": "Dolor o presión en el pecho"}],
+  "reasons": ["Dolor o presión en el pecho"],
+  "emergency_phone": "123",
+  "prediction": null,
+  "prediction_label": null,
+  "possible_conditions": [],
+  "confidence": null,
+  "confidence_percentage": null,
+  "recognized_symptoms": [],
+  "clinical_significance": "EMERGENCY",
+  "requires_review": true,
+  "disclaimer": "...",
+  "model_name": "reglas_sintomas_v1",
+  "patient_id": "demo_user"
+}
+```
+
+| `status` | Meaning | `prediction_label` | `triage_level` |
+|----------|---------|--------------------|----------------|
+| `emergency` | Alarm sign found | `null` | `emergency` |
+| `orientation` | Symptoms support a condition | name | `urgent` or `routine` |
+| `insufficient_information` | Not enough basis | `null` | `urgent` or `undetermined` |
+
+`confidence` is always `null`: nothing has been measured on patients.
+
 #### Create Prediction
 ```http
 POST /predictions/
@@ -112,14 +158,15 @@ Content-Type: application/json
 
 {
   "patient_id": "PAT001",
-  "model_name": "diagnosis_model_v1",
-  "confidence_score": 0.92,
-  "prediction_data": {
-    "diagnosis": "Type 2 Diabetes",
-    "probability": 0.92
-  }
+  "symptoms": ["tos con flema"],
+  "age": 45,
+  "gender": "M",
+  "severity": 4,
+  "duration_days": 2
 }
 ```
+The response has the same triage fields, with `diagnosis` instead of `prediction_label`.
+`prediction_id` is `null` if an emergency could not be saved: the alert is returned anyway.
 
 #### Get Patient Predictions
 ```http

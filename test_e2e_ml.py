@@ -17,9 +17,6 @@ def test_end_to_end_prediction():
     prediction_service = PredictionService()
     
     print(f"\n1️⃣  SERVICE INITIALIZED")
-    print(f"   Models loaded: {len(prediction_service.models)}")
-    print(f"   Best model: {prediction_service.best_model}")
-    print(f"   Demo mode: {not bool(prediction_service.models)}")
     
     # Sample patient data
     patient_input = {
@@ -51,7 +48,8 @@ def test_end_to_end_prediction():
     print(f"\n4️⃣  PREDICTION GENERATED")
     print(f"   Model: {ml_result['model_name']}")
     print(f"   Diagnosis: {ml_result['prediction_label']}")
-    print(f"   Confidence: {ml_result['confidence_percentage']:.1f}%")
+    print(f"   Status: {ml_result['status']}")
+    print(f"   Message: {ml_result['message']}")
     print(f"   Clinical Significance: {ml_result['clinical_significance']}")
     
     # Validate
@@ -59,36 +57,22 @@ def test_end_to_end_prediction():
     
     print(f"\n5️⃣  CLINICAL VALIDATION")
     print(f"   Is Valid: {'✅ YES' if validation['is_valid'] else '❌ NO'}")
-    print(f"   Confidence: {validation['confidence']:.2%}")
-    print(f"   Min Threshold: {validation['min_threshold']:.2%}")
     
     if validation['requires_review']:
         print(f"   ⚠️  REQUIRES CLINICIAN REVIEW")
-    
-    # Calculate metrics
-    metrics = DataService.calculate_clinical_metrics([ml_result])
-    
-    print(f"\n6️⃣  CLINICAL METRICS")
-    print(f"   Sensitivity: {metrics['sensitivity']:.1%}")
-    print(f"   Specificity: {metrics['specificity']:.1%}")
-    print(f"   Positive Predictive Value: {metrics['ppv']:.1%}")
-    print(f"   Negative Predictive Value: {metrics['npv']:.1%}")
-    print(f"   Compliance: {metrics['compliance_status']}")
     
     # Final result
     prediction_result = {
         "patient_id": "PAT-001",
         "diagnosis": ml_result['prediction_label'],
-        "confidence": ml_result['confidence_percentage'],
         "valid": validation['is_valid'],
         "requires_review": validation['requires_review'],
         "created_by": "DR_SMITH"
     }
     
-    print(f"\n7️⃣  FINAL RESULT SAVED")
+    print(f"\n6️⃣  FINAL RESULT SAVED")
     print(f"   Patient: {prediction_result['patient_id']}")
     print(f"   Diagnosis: {prediction_result['diagnosis']}")
-    print(f"   Confidence: {prediction_result['confidence']:.1f}%")
     print(f"   Status: {'VALID' if prediction_result['valid'] else 'REVIEW NEEDED'}")
     
     print(f"\n" + "="*70)

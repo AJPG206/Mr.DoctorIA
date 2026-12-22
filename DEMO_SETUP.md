@@ -297,7 +297,7 @@ redis-cli ping
 │                                                  │
 │  DATA LAYERS:                                    │
 │  ├─ Redis → Session management                  │
-│  ├─ ML Models → 4 trained models               │
+│  ├─ Triage → symptom rules, alarm signs first  │
 │  └─ PostgreSQL → Patient records (optional)     │
 │                                                  │
 └─────────────────────────────────────────────────┘
@@ -427,8 +427,8 @@ Jurado entiende: MVP funciona, APIs listas,
 
 5. **"Es inteligente (usa IA)"**
    - Mostrar diagnosis
-   - Mencionar 4 modelos ML
-   - Explica confidence score
+   - Mencionar que primero busca señales de alarma
+   - Decir que la precisión con pacientes aún no se ha medido
 
 ---
 

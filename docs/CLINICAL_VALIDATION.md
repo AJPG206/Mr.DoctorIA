@@ -34,6 +34,32 @@ Area Under the Receiver Operating Characteristic Curve
 
 ---
 
+## Current Status: Not Clinically Validated
+
+- **The application uses symptom rules, not a trained model** (`backend/app/services/triage.py`).
+  Alarm signs are checked first; a condition is suggested only when at least two symptoms support it.
+- **No accuracy, sensitivity or specificity has been measured on patients.** The API returns
+  `confidence: null` for that reason.
+- The alarm signs follow public guidance (sources in `triage.py`) but **have not been reviewed by a
+  clinician**. They are keyword rules: an alarm sign described in an unforeseen way can be missed.
+
+### Why the earlier 92.59% was wrong
+
+`training_results_phase2.json` comes from `make_classification`, a generator of random numbers: its 15
+classes are not diseases. The 92.59% was also a cross-validation score computed after SMOTE had put
+near-copies of the validation cases in the training folds. The same model scored 44% on the test set.
+With SMOTE inside each fold, cross-validation falls to the level of the test set (always answering the most common class gives 24%):
+
+| Model (synthetic data) | Cross-validation | Test | Balanced test |
+|---|---|---|---|
+| Gradient Boosting | 41.5% | 47.8% | 25.1% |
+| Random Forest | 39.7% | 40.8% | 20.9% |
+| Logistic Regression | 26.3% | 26.8% | 16.0% |
+
+These scores describe random numbers. They must not be quoted as diagnostic accuracy.
+
+---
+
 ## Model Validation Protocol
 
 ### Phase 1: Development Validation

@@ -2,6 +2,9 @@
 
 ## ✅ TEST COMPLETADO EXITOSAMENTE
 
+> **Aviso**: estas cifras salen de 200 casos sintéticos generados con reglas simples, no de pacientes.
+> Solo comprueban que el código funciona. No miden precisión clínica y la aplicación no usa este modelo.
+
 Fecha: March 29, 2026
 
 ---
@@ -116,7 +119,7 @@ Resultado: [OK] Predicción correcta incluso en borderline
    - **Opción B**: Ajustar umbral de predicción
    - **Opción C**: Usar ensemble de modelos
 
-2. ✅ Modelo listo para producción con:
+2. ❌ Modelo no apto para uso clínico. Antes haría falta validarlo con pacientes reales, y además:
    - Revisión clínica obligatoria para casos borderline
    - Monitoreo de deriva de modelo
    - Reentrenamiento trimestral

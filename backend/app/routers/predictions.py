@@ -43,8 +43,7 @@ async def create_prediction(
         "symptoms": ["fever", "cough"],
         "age": 35,
         "gender": "M",
-        "severity": 6,
-        "model_name": "gradient_boosting"
+        "severity": 6
     }
     """
     try:
@@ -65,14 +64,13 @@ async def create_prediction(
             "duration_days": prediction.duration_days
         })
         
-        # Make prediction using ML model
-        model_name = prediction.model_name or "gradient_boosting"
-        
+        # Alarm signs first, then an orientation only if there is basis
         ml_result = prediction_service.make_prediction(
-            model_name=model_name,
+            model_name=prediction.model_name or "",
             input_data=patient_data,
             patient_id=prediction.patient_id
         )
+        model_name = ml_result["model_name"]
         
         # Validate clinical thresholds
         validation = prediction_service.validate_clinical_thresholds(ml_result)
@@ -86,33 +84,51 @@ async def create_prediction(
         db_prediction = Prediction(
             patient_id=patient_id_int,
             model_name=model_name,
-            prediction_text=ml_result.get("prediction_label", "Unknown"),
+            prediction_text=ml_result["prediction_label"] or ml_result["title"],
             prediction_data=ml_result,
-            confidence_score=ml_result.get("confidence", 0),
+            confidence_score=ml_result["confidence"],
             validated_by_clinician=False
         )
         
-        db.add(db_prediction)
-        db.commit()
-        db.refresh(db_prediction)
+        prediction_id = None
+        try:
+            db.add(db_prediction)
+            db.commit()
+            db.refresh(db_prediction)
+            prediction_id = db_prediction.id
+        except Exception as e:
+            if not ml_result["is_emergency"]:
+                raise
+            # A storage problem must not hide an emergency from the person
+            db.rollback()
+            AuditLogger.log_error(current_user, str(e), {"type": "save_emergency_prediction"})
         
         # Log successful prediction
         AuditLogger.log_clinical_prediction(
             current_user,
             prediction.patient_id,
             model_name,
-            ml_result.get("confidence", 0),
-            ml_result.get("prediction_label", "Unknown")
+            ml_result["confidence"],
+            ml_result["prediction_label"] or ml_result["status"]
         )
         
         # Return result with clinical validation
         return {
-            "prediction_id": db_prediction.id,
+            "prediction_id": prediction_id,
             "patient_id": prediction.patient_id,
-            "diagnosis": ml_result.get("prediction_label", "Unknown"),
-            "confidence": ml_result.get("confidence_percentage", 0),
-            "confidence_score": ml_result.get("confidence", 0),
-            "clinical_significance": ml_result.get("clinical_significance", "UNKNOWN"),
+            "status": ml_result["status"],
+            "is_emergency": ml_result["is_emergency"],
+            "triage_level": ml_result["triage_level"],
+            "title": ml_result["title"],
+            "message": ml_result["message"],
+            "red_flags": ml_result["red_flags"],
+            "reasons": ml_result["reasons"],
+            "emergency_phone": ml_result["emergency_phone"],
+            "disclaimer": ml_result["disclaimer"],
+            "diagnosis": ml_result["prediction_label"],
+            "confidence": ml_result["confidence_percentage"],
+            "confidence_score": ml_result["confidence"],
+            "clinical_significance": ml_result["clinical_significance"],
             "model_used": model_name,
             "validation": validation,
             "requires_review": validation.get("requires_review", False),

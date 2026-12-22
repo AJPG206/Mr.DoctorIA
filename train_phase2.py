@@ -1,7 +1,14 @@
 """
 Train Models with Simulated DDxPlus Data - PHASE 2
 Adds SMOTE oversampling and advanced hyperparameter tuning
-Target: 60-65% accuracy (MVP for hackathon)
+
+IMPORTANT: the data comes from sklearn's make_classification. It contains no
+patients, symptoms or diseases, so these scores say nothing about how well the
+application diagnoses, and the application does not use these models.
+
+SMOTE runs inside each cross-validation fold. Applying it before splitting puts
+near-copies of the validation cases in the training folds, which is how an
+earlier version reported 92.59% for a model that scored 44% on the test set.
 """
 
 import numpy as np
@@ -17,6 +24,7 @@ from sklearn.metrics import (
     balanced_accuracy_score
 )
 from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline
 import json
 from pathlib import Path
 import warnings
@@ -83,8 +91,8 @@ class DDxPlusPhase2Trainer:
         print(f"  Training set: {self.X_train.shape[0]} cases")
         print(f"  Test set: {self.X_test.shape[0]} cases")
         
-        # Apply SMOTE to training data
-        print(f"\n[APPLYING SMOTE]...")
+        # Only to report the class balance: training uses SMOTE inside a pipeline
+        print(f"\n[SMOTE PREVIEW]...")
         smote = SMOTE(random_state=42)
         self.X_train_smote, self.y_train_smote = smote.fit_resample(self.X_train, self.y_train)
         
@@ -99,6 +107,11 @@ class DDxPlusPhase2Trainer:
             print(f"    Class {cls}: {count} cases ({100*count/len(self.y_train_smote):.1f}%)")
         
         return self.X_train_smote, self.X_test, self.y_train_smote, self.y_test
+    
+    @staticmethod
+    def _with_smote(model):
+        """Oversample only the data each fit sees, never the validation fold"""
+        return Pipeline([('smote', SMOTE(random_state=42)), ('model', model)])
     
     def train_models_with_tuning(self):
         """Train models with hyperparameter tuning via GridSearchCV"""
@@ -132,15 +145,15 @@ class DDxPlusPhase2Trainer:
             print(f"  Testing {len(config['params'])} parameter combinations...")
             
             grid_search = GridSearchCV(
-                config['model'],
-                config['params'],
+                self._with_smote(config['model']),
+                {f'model__{name}': values for name, values in config['params'].items()},
                 cv=5,
                 scoring='accuracy',
                 n_jobs=-1,
                 verbose=0
             )
             
-            grid_search.fit(self.X_train_smote, self.y_train_smote)
+            grid_search.fit(self.X_train, self.y_train)
             
             self.models[model_name] = grid_search.best_estimator_
             
@@ -151,19 +164,19 @@ class DDxPlusPhase2Trainer:
         
         # Logistic Regression (simpler, doesn't need as much tuning)
         print(f"\n[TRAINING] Logistic Regression...")
-        lr_model = LogisticRegression(
+        lr_model = self._with_smote(LogisticRegression(
             max_iter=1000,
             random_state=42,
             n_jobs=-1,
             class_weight='balanced',
             solver='lbfgs',
             C=0.1
-        )
-        lr_model.fit(self.X_train_smote, self.y_train_smote)
+        ))
+        lr_model.fit(self.X_train, self.y_train)
         self.models['Logistic Regression'] = lr_model
         
-        train_pred = lr_model.predict(self.X_train_smote)
-        train_acc = accuracy_score(self.y_train_smote, train_pred)
+        train_pred = lr_model.predict(self.X_train)
+        train_acc = accuracy_score(self.y_train, train_pred)
         print(f"[OK] Training accuracy: {train_acc:.4f}")
     
     def evaluate_with_cv(self):
@@ -178,7 +191,7 @@ class DDxPlusPhase2Trainer:
             print(f"\n[CV]  {model_name}...")
             
             cv_scores = cross_val_score(
-                model, self.X_train_smote, self.y_train_smote,
+                model, self.X_train, self.y_train,
                 cv=skf, scoring='accuracy', n_jobs=-1
             )
             
@@ -203,11 +216,11 @@ class DDxPlusPhase2Trainer:
             print(f"\n[EVALUATING] {model_name}...")
             
             # Predictions
-            y_pred_train = model.predict(self.X_train_smote)
+            y_pred_train = model.predict(self.X_train)
             y_pred_test = model.predict(self.X_test)
             
             # Metrics
-            train_accuracy = accuracy_score(self.y_train_smote, y_pred_train)
+            train_accuracy = accuracy_score(self.y_train, y_pred_train)
             test_accuracy = accuracy_score(self.y_test, y_pred_test)
             balanced_accuracy = balanced_accuracy_score(self.y_test, y_pred_test)
             
@@ -351,7 +364,7 @@ def main():
     print("\n" + "="*70)
     print("Mr.DoctorIA - Model Training PHASE 2")
     print("Enhanced with SMOTE + Hyperparameter Tuning")
-    print("Target: 60-65% accuracy for Hackathon MVP")
+    print("Synthetic data only: not a measure of diagnostic accuracy")
     print("="*70)
     
     try:
@@ -381,6 +394,7 @@ def main():
         for model_name, results in trainer.results.items():
             results_copy = results.copy()
             del results_copy['y_pred']
+            results_copy['data'] = 'synthetic (sklearn make_classification), not clinical'
             results_to_save[model_name] = results_copy
             
             if model_name in trainer.cv_results:

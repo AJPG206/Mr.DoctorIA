@@ -9,8 +9,8 @@ from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
-from pydantic import BaseModel
-from typing import List
+from pydantic import BaseModel, Field
+from typing import List, Optional
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -116,14 +116,18 @@ async def login(username: str, password: str):
 # Pydantic model for prediction request
 class PredictionRequest(BaseModel):
     symptoms: List[str]
-    age: int = 30
-    gender: str = "M"
-    severity: int = 5
+    # None means unknown: never replaced by a typical value, because both
+    # change how urgent the result is. Age 0 means under one year.
+    age: Optional[int] = Field(default=None, ge=0, le=120)
+    gender: Optional[str] = None
+    severity: Optional[float] = Field(default=None, ge=0, le=10)
 
 @app.post("/api/v1/predictions/demo", tags=["Predictions"])
 async def predict_demo(request: PredictionRequest):
     """
-    Make a prediction without authentication - FOR DEMO/TESTING ONLY
+    Triage symptoms without authentication - FOR DEMO/TESTING ONLY
+    
+    Response fields: docs/API.md
     
     Request body:
     {
@@ -144,17 +148,15 @@ async def predict_demo(request: PredictionRequest):
             "age": request.age,
             "gender": request.gender,
             "symptoms": request.symptoms,
-            "symptom_severity": request.severity
+            "severity": request.severity
         })
         
-        # Make prediction using best model
+        # Alarm signs first, then an orientation only if there is basis
         ml_result = prediction_service.make_prediction(
-            model_name="best",
+            model_name="",
             input_data=patient_data,
             patient_id="demo_user"
         )
-        
-        logger.info(f"Demo prediction: {ml_result.get('prediction_label')} ({ml_result.get('confidence_percentage')}%)")
         
         return ml_result
     

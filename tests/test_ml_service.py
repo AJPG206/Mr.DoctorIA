@@ -30,8 +30,21 @@ class TestPredictionService:
     def test_make_prediction(self, prediction_service, sample_patient_data):
         """Test prediction generation"""
         result = prediction_service.make_prediction("test_model", sample_patient_data)
-        assert "confidence" in result
-        assert 0 <= result["confidence"] <= 1
+        # No symptoms: it must say so, without a diagnosis or a made-up confidence
+        assert result["status"] == "insufficient_information"
+        assert result["prediction_label"] is None
+        assert result["confidence"] is None
+    
+    def test_symptoms_of_one_request_do_not_leak_into_another(self, prediction_service):
+        """The service is shared: nothing may be kept between patients"""
+        prediction_service.make_prediction("", {"symptoms": ["no puedo respirar"]})
+        result = prediction_service.make_prediction("", {"symptoms": ["me duele la rodilla"]})
+        assert result["is_emergency"] is False
+    
+    def test_without_confidence_it_always_requires_review(self, prediction_service):
+        validation = prediction_service.validate_clinical_thresholds({"confidence": None})
+        assert validation["is_valid"] is False
+        assert validation["requires_review"] is True
     
     def test_validate_clinical_thresholds(self, prediction_service):
         """Test clinical validation"""
@@ -55,6 +68,12 @@ class TestDataService:
         result = DataService.preprocess_patient_data(sample_patient_data)
         assert isinstance(result, dict)
         assert "age" in result
+    
+    def test_unknown_values_are_not_invented(self):
+        result = DataService.preprocess_patient_data({"symptoms": ["tos"]})
+        assert result["age"] is None
+        assert result["severity"] is None
+        assert result["duration_days"] is None
     
     def test_calculate_clinical_metrics(self):
         """Test metrics calculation"""

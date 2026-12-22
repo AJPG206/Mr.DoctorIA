@@ -54,7 +54,7 @@
 ✅ Configuration loads correctly
 ✅ All routers available (patients, predictions, dataset, voice)
 ✅ Security modules initialized
-✅ ML models loaded successfully (4 models, 92.60% best accuracy)
+⚠️ No trained models in the repository: diagnosis uses symptom rules, accuracy not measured
 ✅ Starts without errors on http://0.0.0.0:8000
 ```
 
@@ -68,12 +68,9 @@
 
 ### ML Pipeline
 ```
-✅ Training metadata loaded
-✅ 4 models available:
-   - Random Forest (92.60% - BEST)
-   - Gradient Boosting (88.09%)
-   - Logistic Regression (46.97%)
-   - Diabetes Model (real model)
+⚠️ No trained model files in the repository; the diagnosis uses symptom rules
+⚠️ Phase 2 experiments used synthetic data without diseases (test accuracy 27-48%)
+   They do not measure diagnostic accuracy: see docs/CLINICAL_VALIDATION.md
 ```
 
 ---
