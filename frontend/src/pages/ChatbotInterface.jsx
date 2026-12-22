@@ -13,7 +13,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import VoiceInput from '../components/VoiceInput';
 import axios from 'axios';
-import { predictionService } from '../services/api';
+import { parseAge, parseSeverity, toDiagnosis } from '../utils/diagnosis';
 
 const CONVERSATION_STEPS = {
   INICIO: 'inicio',
@@ -34,6 +34,14 @@ export default function ChatbotInterface({ onDiagnosis }) {
   const toast = useToast();
   const navigate = useNavigate();
 
+  const askForSymptom = () => {
+    setMessages(prev => [...prev, {
+      type: 'bot',
+      text: '✍️ Cuéntame con tus palabras qué síntoma tienes.'
+    }]);
+    setStep(CONVERSATION_STEPS.SINTOMAS);
+  };
+
   const handleResponse = async (input) => {
     if (!input.trim()) return;
 
@@ -43,6 +51,7 @@ export default function ChatbotInterface({ onDiagnosis }) {
     try {
       switch (step) {
         case CONVERSATION_STEPS.INICIO:
+        case CONVERSATION_STEPS.SINTOMAS:
           setPatientData(prev => ({
             ...prev,
             symptom_description: input
@@ -55,7 +64,14 @@ export default function ChatbotInterface({ onDiagnosis }) {
           break;
 
         case CONVERSATION_STEPS.EDAD:
-          const age = parseInt(input) || 25;
+          const age = parseAge(input);
+          if (age === null) {
+            setMessages(prev => [...prev, {
+              type: 'bot',
+              text: 'No entendí la edad. Escribe un número entre 0 y 120.'
+            }]);
+            break;
+          }
           setPatientData(prev => ({ ...prev, age }));
           setMessages(prev => [...prev, {
             type: 'bot',
@@ -65,7 +81,14 @@ export default function ChatbotInterface({ onDiagnosis }) {
           break;
 
         case CONVERSATION_STEPS.SEVERIDAD:
-          const severity = Math.min(10, Math.max(1, parseInt(input) || 5));
+          const severity = parseSeverity(input);
+          if (severity === null) {
+            setMessages(prev => [...prev, {
+              type: 'bot',
+              text: 'No entendí la gravedad. Escribe un número del 1 al 10.'
+            }]);
+            break;
+          }
           const finalData = {
             ...patientData,
             severity,
@@ -80,25 +103,13 @@ export default function ChatbotInterface({ onDiagnosis }) {
               'http://localhost:8000/api/v1/predictions/demo',
               {
                 symptoms: finalData.symptoms,
-                age: finalData.age || 30,
+                age: finalData.age,
                 gender: finalData.gender || 'M',
                 severity: severity
               }
             );
 
-            const apiResult = response.data;
-            
-            const mockResponse = {
-              diagnosis: apiResult.prediction_label || 'Posible Migraña',
-              confidence: (apiResult.confidence || 0.92),
-              confidence_percentage: apiResult.confidence_percentage || 92,
-              explanation: `Diagnóstico: ${apiResult.prediction_label}. Confianza: ${apiResult.confidence_percentage}%`,
-              warning: 'Si los síntomas persisten, consulta un médico.',
-              model_used: apiResult.model_name || 'best_model'
-            };
-
-            console.log('API Response:', apiResult);
-            onDiagnosis(mockResponse);
+            onDiagnosis(toDiagnosis(response.data, severity));
             navigate('/results');
           } catch (error) {
             console.error('Prediction error:', error);
@@ -107,14 +118,14 @@ export default function ChatbotInterface({ onDiagnosis }) {
               title: 'Error en la predicción', 
               description: error.message || 'No se pudo conectar con el servidor',
               status: 'error',
-              duration: 3,
+              duration: 5000,
               isClosable: true
             });
             
             // Keep the user in the same step
             setMessages(prev => [...prev, {
               type: 'bot',
-              text: '❌ Error al procesar. Por favor, intenta de nuevo.'
+              text: '❌ Error al procesar. Por favor, intenta de nuevo. Si es una emergencia, llama al 123.'
             }]);
           } finally {
             setIsLoading(false);
@@ -126,7 +137,7 @@ export default function ChatbotInterface({ onDiagnosis }) {
         title: 'Error', 
         description: error.message, 
         status: 'error',
-        duration: 3,
+        duration: 5000,
         isClosable: true
       });
     }
@@ -218,14 +229,14 @@ export default function ChatbotInterface({ onDiagnosis }) {
                 color="#667eea"
                 fontWeight="bold"
                 fontSize="md"
-                onClick={() => handleResponse('Otro síntoma')}
+                onClick={askForSymptom}
               >
                 ✍️ Otro
               </Button>
             </VStack>
           )}
 
-          {(step === CONVERSATION_STEPS.EDAD || step === CONVERSATION_STEPS.SEVERIDAD) && (
+          {step !== CONVERSATION_STEPS.INICIO && (
             <HStack w="100%" spacing={2}>
               <Input
                 placeholder="Tu respuesta..."
@@ -235,7 +246,7 @@ export default function ChatbotInterface({ onDiagnosis }) {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyPress={(e) => {
-                  if (e.key === 'Enter') {
+                  if (e.key === 'Enter' && !isLoading) {
                     handleResponse(e.target.value);
                     setInputValue('');
                   }
@@ -258,7 +269,7 @@ export default function ChatbotInterface({ onDiagnosis }) {
         </VStack>
 
         {/* Voice Input */}
-        <VoiceInput onResult={handleResponse} />
+        <VoiceInput />
       </VStack>
     </Box>
   );

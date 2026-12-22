@@ -11,6 +11,7 @@ import {
 } from '@chakra-ui/react';
 import { CheckCircleIcon, WarningIcon } from '@chakra-ui/icons';
 import { useNavigate } from 'react-router-dom';
+import { URGENCY, formatConfidence, getUrgency } from '../utils/diagnosis';
 
 // Mapeo de diagnósticos a recomendaciones médicas
 const DIAGNOSIS_RECOMMENDATIONS = {
@@ -166,6 +167,30 @@ const DIAGNOSIS_RECOMMENDATIONS = {
   }
 };
 
+// Un único nivel de urgencia decide el aviso, su color y el título de las alertas
+const URGENCY_DISPLAY = {
+  [URGENCY.EMERGENCY]: {
+    label: '🚨 Llama al 123 o ve a urgencias ahora mismo',
+    color: 'red.600',
+    warningsTitle: '⚠️ SEÑALES DE EMERGENCIA:'
+  },
+  [URGENCY.URGENT]: {
+    label: '🚨 Busca atención médica inmediatamente',
+    color: 'red.600',
+    warningsTitle: '⚠️ SEÑALES DE ESPECIAL GRAVEDAD:'
+  },
+  [URGENCY.CONSULT]: {
+    label: '⚠️ Consulta a un médico',
+    color: 'orange.600',
+    warningsTitle: '⚠️ SEÑALES DE ALARMA:'
+  },
+  [URGENCY.WATCH]: {
+    label: '👀 Vigila tus síntomas',
+    color: 'blue.600',
+    warningsTitle: '⚠️ CONSULTA A UN MÉDICO SI:'
+  }
+};
+
 export default function ResultsPage({ diagnosis }) {
   const navigate = useNavigate();
 
@@ -177,14 +202,18 @@ export default function ResultsPage({ diagnosis }) {
     );
   }
 
-  const diagnosisName = diagnosis.diagnosis || 'Resultado';
-  const recommendations = DIAGNOSIS_RECOMMENDATIONS[diagnosisName] || {
-    explanation: diagnosis.explanation || 'Este síntoma requiere evaluación médica.',
-    recommendations: ['Consulta con un profesional médico'],
-    warnings: ['Busca atención médica si los síntomas empeoran']
+  const urgencyLevel = getUrgency(diagnosis);
+  const urgency = URGENCY_DISPLAY[urgencyLevel];
+  const isEmergency = urgencyLevel === URGENCY.EMERGENCY;
+  // En una emergencia no se muestran consejos para casa
+  const recommendations = (!isEmergency && DIAGNOSIS_RECOMMENDATIONS[diagnosis.diagnosis]) || {
+    explanation: diagnosis.message || 'Este síntoma requiere evaluación médica.',
+    recommendations: [
+      isEmergency ? 'Llama al 123 o ve a urgencias ahora mismo' : 'Consulta con un profesional médico'
+    ],
+    warnings: diagnosis.redFlags.length > 0 ? diagnosis.redFlags : ['Los síntomas empeoran']
   };
-
-  const isSevere = diagnosis.confidence > 0.8;
+  const confidence = formatConfidence(diagnosis.confidencePercentage);
 
   return (
     <Box bg="linear-gradient(135deg, #667eea 0%, #764ba2 100%)" minH="100vh" p={4}>
@@ -192,19 +221,21 @@ export default function ResultsPage({ diagnosis }) {
         {/* Result Card */}
         <Box bg="white" borderRadius="lg" p={6} boxShadow="lg" mt={4}>
           <Heading size="lg" mb={4} color="#667eea">
-            💊 {diagnosisName}
+            {isEmergency ? '🚨' : '💊'} {diagnosis.diagnosis || diagnosis.title || 'Sin diagnóstico claro'}
           </Heading>
 
           <Box bg="#f9f9f9" p={4} borderRadius="md" mb={4}>
-            <Text fontSize="md" mb={2}>
-              <strong>Confianza:</strong> {Math.round((diagnosis.confidence || diagnosis.confidence_percentage || 0))}%
-            </Text>
+            {diagnosis.diagnosis && confidence && (
+              <Text fontSize="md" mb={2}>
+                <strong>Confianza:</strong> {confidence}
+              </Text>
+            )}
             <Text 
               fontSize="md" 
-              color={isSevere ? 'red.600' : 'green.600'} 
+              color={urgency.color} 
               fontWeight="bold"
             >
-              {isSevere ? '⚠️ Requiere atención' : '✅ Probablemente manejable'}
+              {urgency.label}
             </Text>
           </Box>
 
@@ -230,20 +261,22 @@ export default function ResultsPage({ diagnosis }) {
           </Box>
 
           {/* When to See Doctor */}
-          {(isSevere || diagnosisName === 'Neumonía') && (
-            <Box bg="#fee" p={4} borderRadius="md" mb={4} borderLeftWidth={4} borderLeftColor="red.500">
-              <Text fontSize="md" fontWeight="bold" mb={3} color="red.700">
-                ⚠️ CONSULTA UN DOCTOR SI:
-              </Text>
-              <List spacing={2}>
-                {recommendations.warnings.map((warning, idx) => (
-                  <ListItem fontSize="sm" key={idx}>
-                    <ListIcon as={WarningIcon} color="red.500" />
-                    {warning}
-                  </ListItem>
-                ))}
-              </List>
-            </Box>
+          <Box bg="#fee" p={4} borderRadius="md" mb={4} borderLeftWidth={4} borderLeftColor="red.500">
+            <Text fontSize="md" fontWeight="bold" mb={3} color="red.700">
+              {urgency.warningsTitle}
+            </Text>
+            <List spacing={2}>
+              {recommendations.warnings.map((warning, idx) => (
+                <ListItem fontSize="sm" key={idx}>
+                  <ListIcon as={WarningIcon} color="red.500" />
+                  {warning}
+                </ListItem>
+              ))}
+            </List>
+          </Box>
+
+          {diagnosis.disclaimer && (
+            <Text fontSize="xs" color="gray.600">{diagnosis.disclaimer}</Text>
           )}
         </Box>
 
