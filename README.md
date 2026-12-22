@@ -57,9 +57,10 @@ Mr.DoctorIA/
 
 ## 🔧 Requisitos del Sistema
 
-- **Python**: 3.9+
+- **Python**: 3.9 a 3.11 (`tensorflow==2.14.0` no se instala en 3.12 o posterior)
 - **Node.js**: 16+
 - **PostgreSQL**: 13+
+- **Redis**: opcional en local; sin él, las conversaciones de WhatsApp y SMS se guardan en memoria
 - **Docker**: 20.10+
 
 ---
@@ -81,7 +82,7 @@ cp .env.example .env
 ### 3. Backend (FastAPI)
 ```bash
 cd backend
-python -m venv venv
+python3.11 -m venv venv   # En Windows: py -3.11 -m venv venv
 source venv/bin/activate  # En Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
@@ -91,7 +92,25 @@ python main.py
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
+```
+
+### Alternativa: Docker
+```bash
+docker compose up --build
+```
+
+### WhatsApp y SMS (Twilio)
+En la consola de Twilio, configura estas URL (método POST) para los mensajes entrantes:
+
+- `https://<tu-dominio>/api/v1/whatsapp/webhook`
+- `https://<tu-dominio>/api/v1/sms/webhook`
+
+Define `TWILIO_AUTH_TOKEN` y `TWILIO_WEBHOOK_BASE_URL` en `.env` para que se compruebe la firma de Twilio. Para probar en local sin Twilio, y con `TWILIO_AUTH_TOKEN` vacío:
+
+```bash
+curl http://localhost:8000/api/v1/sms/webhook \
+  --data-urlencode "From=+573001112233" --data-urlencode "Body=fiebre y tos"
 ```
 
 ---
@@ -141,11 +160,8 @@ Consultar los archivos en la carpeta `docs/`:
 ## 🧪 Testing
 
 ```bash
-# Tests unitarios
-pytest tests/unit
-
-# Tests de integración
-pytest tests/integration
+# Desde la raíz del proyecto
+pytest
 
 # Coverage
 pytest --cov=backend tests/

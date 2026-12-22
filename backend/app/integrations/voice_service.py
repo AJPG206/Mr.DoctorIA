@@ -36,6 +36,7 @@ class VoiceService:
         Transcribe audio to text using Google Cloud Speech-to-Text
         Optimized for Colombian Spanish
         Falls back to mock if Google Cloud unavailable
+        Returns an empty string when no speech is recognized
         """
         try:
             content = await audio_file.read()
@@ -57,11 +58,16 @@ class VoiceService:
             response = self.speech_client.recognize(config=config, audio=audio)
             
             if response.results:
-                transcript = response.results[0].alternatives[0].transcript
-                logger.info(f"Transcribed: {transcript}")
+                # Each result is a consecutive portion of the audio
+                transcript = " ".join(
+                    result.alternatives[0].transcript.strip()
+                    for result in response.results
+                    if result.alternatives
+                )
+                logger.info(f"Transcribed {len(transcript)} characters")
                 return transcript
             
-            return "No se pudo entender el audio"
+            return ""
         
         except Exception as e:
             logger.error(f"Transcription error: {e}")

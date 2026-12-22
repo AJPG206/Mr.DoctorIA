@@ -3,7 +3,7 @@
 ## 🚀 Getting Started (5 minutes)
 
 ### Prerequisites
-- Python 3.9+
+- Python 3.9 a 3.11
 - Node.js 16+
 - PostgreSQL 13+
 - Docker & Docker Compose (optional, for containerized setup)
@@ -13,7 +13,7 @@
 #### 1. Backend Setup
 ```bash
 cd backend
-python -m venv venv
+python3.11 -m venv venv   # On Windows: py -3.11 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python main.py

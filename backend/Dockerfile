@@ -8,17 +8,20 @@ RUN apt-get update && apt-get install -y \
     postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
+# Built from the project root (see docker-compose.yml)
 # Copy requirements
-COPY requirements.txt .
+COPY backend/requirements.txt ./backend/requirements.txt
 
 # Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r backend/requirements.txt
 
 # Copy application code
-COPY . .
+COPY backend ./backend
+COPY ml_models ./ml_models
+COPY training_results_phase2.json .
 
 # Expose port
 EXPOSE 8000
 
 # Run application
-CMD ["python", "main.py"]
+CMD ["python", "backend/main.py"]
