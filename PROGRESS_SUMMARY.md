@@ -10,9 +10,9 @@
 
 ```
 LOGROS PRINCIPALES:
-✅ Backend enterprise-grade (FastAPI + JWT + Fernet AES-256)
+✅ Backend enterprise-grade (FastAPI + JWT + Fernet AES-128)
 ✅ ML pipeline completo (4 modelos, 92.59% RF CV)
-✅ HIPAA compliance framework (audit logging automático)
+✅ Audit logging automático
 ✅ Todos los tests validados (6/6 pasando)
 ✅ 200+ páginas de documentación excepcional
 ✅ Sistema seguro y confiable en todos los aspectos

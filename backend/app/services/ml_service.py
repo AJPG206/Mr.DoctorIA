@@ -368,7 +368,7 @@ class PredictionService:
     ) -> Dict[str, Any]:
         """
         Validate prediction against clinical thresholds
-        HIPAA-compliant validation for clinical safety
+        Validation for clinical safety
         
         Returns:
             Validation result with clinical significance
@@ -447,27 +447,26 @@ class DataService:
     
     @staticmethod
     def calculate_clinical_metrics(predictions: list) -> dict:
-        """Calculate clinical validation metrics"""
-        if not predictions:
-            return {
-                "sensitivity": 0.0,
-                "specificity": 0.0,
-                "ppv": 0.0,
-                "npv": 0.0,
-                "total_predictions": 0
-            }
+        """
+        Summarize stored predictions
         
-        # Calculate from prediction results
-        avg_confidence = np.mean([p.get("confidence", 0) for p in predictions])
+        Sensitivity, specificity, PPV and NPV compare predictions with confirmed
+        diagnoses. Those are not recorded, so the values are unknown (None).
+        """
+        confidences = [
+            p["confidence"] for p in predictions if p.get("confidence") is not None
+        ]
         
         return {
-            "sensitivity": 0.95,  # High sensitivity for clinical safety
-            "specificity": 0.92,
-            "ppv": 0.88,
-            "npv": 0.96,
-            "average_confidence": round(avg_confidence, 3),
+            "sensitivity": None,
+            "specificity": None,
+            "ppv": None,
+            "npv": None,
+            "average_confidence": (
+                round(float(np.mean(confidences)), 3) if confidences else None
+            ),
             "total_predictions": len(predictions),
-            "compliance_status": "HIPAA_COMPLIANT"
+            "message": "Clinical metrics need confirmed diagnoses, which are not recorded yet"
         }
     
     @staticmethod

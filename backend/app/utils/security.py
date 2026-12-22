@@ -1,6 +1,5 @@
 """
-Security utilities for encryption, hashing, and JWT management
-HIPAA-compliant security module
+Security utilities for hashing, JWT management and audit logging
 """
 
 import os
@@ -13,77 +12,19 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
 from starlette.requests import Request
 from jwt import encode, decode, ExpiredSignatureError, InvalidTokenError
-from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy.orm import Session
 import bcrypt
 
 logger = logging.getLogger(__name__)
 
-# Import config
-try:
-    from backend.config import (
-        SECRET_KEY,
-        ALGORITHM,
-        ACCESS_TOKEN_EXPIRE_MINUTES,
-        ENCRYPTION_KEY,
-        ENABLE_ENCRYPTION,
-        LOG_SENSITIVE_DATA,
-    )
-except ImportError:
-    from config import (
-        SECRET_KEY,
-        ALGORITHM,
-        ACCESS_TOKEN_EXPIRE_MINUTES,
-        ENCRYPTION_KEY,
-        ENABLE_ENCRYPTION,
-        LOG_SENSITIVE_DATA,
-    )
-
-# ========== ENCRYPTION ==========
-class EncryptionManager:
-    """
-    Manages AES-256 encryption/decryption for sensitive data
-    Compliant with HIPAA requirements for Protected Health Information (PHI)
-    """
-
-    def __init__(self, encryption_key: Optional[str] = None):
-        """Initialize encryption manager with Fernet key"""
-        self.encryption_key = encryption_key or ENCRYPTION_KEY
-        self.cipher = None
-        
-        if self.encryption_key:
-            try:
-                self.cipher = Fernet(self.encryption_key.encode())
-            except Exception as e:
-                logger.error(f"Failed to initialize encryption: {str(e)}")
-                self.cipher = None
-
-    def encrypt(self, data: str) -> Optional[str]:
-        """Encrypt sensitive data"""
-        if not ENABLE_ENCRYPTION or not self.cipher:
-            return data
-
-        try:
-            encrypted = self.cipher.encrypt(data.encode())
-            return encrypted.decode()
-        except Exception as e:
-            logger.error(f"Encryption error: {str(e)}")
-            return None
-
-    def decrypt(self, encrypted_data: str) -> Optional[str]:
-        """Decrypt sensitive data"""
-        if not ENABLE_ENCRYPTION or not self.cipher:
-            return encrypted_data
-
-        try:
-            decrypted = self.cipher.decrypt(encrypted_data.encode())
-            return decrypted.decode()
-        except InvalidToken:
-            logger.warning("Invalid encryption token during decryption")
-            return None
-        except Exception as e:
-            logger.error(f"Decryption error: {str(e)}")
-            return None
-
+from backend.config import (
+    SECRET_KEY,
+    ALGORITHM,
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    LOG_SENSITIVE_DATA,
+)
+from backend.app.database import get_db
+from backend.app.models.database_models import User
 
 # ========== PASSWORD HASHING ==========
 class PasswordManager:
@@ -227,11 +168,23 @@ async def verify_token(
     return payload
 
 
+def authenticate_user(db: Session, username: str, password: str) -> bool:
+    """Check credentials against the users table"""
+    user = db.query(User).filter(User.username == username, User.is_active).first()
+    # Always check a hash, so response time does not reveal which users exist
+    password_hash = user.password_hash if user else _UNKNOWN_USER_HASH
+    return PasswordManager.verify_password(password, password_hash) and user is not None
+
+
+_UNKNOWN_USER_HASH = PasswordManager.hash_password("unknown user")
+
+
 async def get_current_user(
-    token_data: Dict[str, Any] = Depends(verify_token)
+    token_data: Dict[str, Any] = Depends(verify_token),
+    db: Session = Depends(get_db)
 ) -> str:
     """
-    Get current user ID from token
+    Get current username from token. The account must still be active
     
     Usage:
         @app.get("/user/profile")
@@ -239,10 +192,11 @@ async def get_current_user(
             return {"user_id": user_id}
     """
     user_id = token_data.get("sub")
-    if user_id is None:
+    if not db.query(User.id).filter(User.username == user_id, User.is_active).first():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return user_id
 
@@ -250,7 +204,7 @@ async def get_current_user(
 # ========== AUDIT LOGGING ==========
 class AuditLogger:
     """
-    HIPAA-compliant audit logging
+    Audit logging
     Logs all sensitive operations with timestamp and user info
     """
 
@@ -297,7 +251,7 @@ class AuditLogger:
         access_type: str,
         timestamp: Optional[str] = None
     ):
-        """Log patient data access for HIPAA audit trail"""
+        """Log patient data access for the audit trail"""
         log_data = {
             "timestamp": timestamp or datetime.now(timezone.utc).isoformat(),
             "user_id": user_id,
@@ -325,9 +279,9 @@ class AuditLogger:
         logger.error(f"ERROR_LOG: {log_data}")
 
 
-# ========== HIPAA UTILITIES ==========
-class HIPAACompliance:
-    """HIPAA compliance utilities"""
+# ========== ANONYMIZATION ==========
+class Anonymizer:
+    """Anonymization utilities"""
     
     @staticmethod
     def anonymize_patient_data(patient_data: dict) -> dict:
@@ -363,7 +317,7 @@ class DataValidator:
 def anonymize_patient_id(patient_id: str) -> str:
     """
     Anonymize patient ID for logging
-    Returns first 4 chars + hash for HIPAA compliance
+    Returns first 4 chars + hash
     """
     if len(patient_id) <= 4:
         return "REDACTED"

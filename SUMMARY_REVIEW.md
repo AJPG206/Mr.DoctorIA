@@ -43,17 +43,17 @@
 ### ✅ FASE 2 COMPLETADA (ML Integration + Security)
 - ✅ Carga de modelos entrenados
 - ✅ JWT authentication framework
-- ✅ Fernet encryption (AES-256)
-- ✅ HIPAA audit logging
+- ✅ Fernet encryption (AES-128-CBC + HMAC)
+- ✅ Audit logging
 - ✅ Clinical validation workflow
 - ✅ End-to-end testing
 
 **Resultado**: 6/6 tests pasando, sistema completamente funcional ✅
 
-### 🏁 HITO CRÍTICO ALCANZADO: HIPAA COMPLIANCE ✅
+### Controles de seguridad (sin auditoría ni certificación HIPAA)
 
 ```
-HIPAA SECURITY RULE CHECKLIST:
+CONTROLES IMPLEMENTADOS:
 
 ✅ Access Control
    - JWT authentication on all protected endpoints
@@ -74,9 +74,9 @@ HIPAA SECURITY RULE CHECKLIST:
    - Future: Perfect Forward Secrecy
 
 ✅ Encryption & Decryption
-   - Fernet AES-256 for PHI at rest
+   - Fernet (AES-128-CBC + HMAC) for PHI at rest
    - HTTPS for PHI in transit
-   - ENABLE_ENCRYPTION environment control
+   - Requires ENCRYPTION_KEY: nothing is stored without it
 ```
 
 ---
@@ -109,7 +109,7 @@ Notas:
    - 30 min validity (configurable)
 
 ✅ Encryption Manager (Fernet)
-   - AES-256 encryption
+   - AES-128 encryption
    - Key from ENCRYPTION_KEY env (never hardcoded)
    - encrypt(data) / decrypt(data) methods
 
@@ -178,7 +178,7 @@ Challenge (For Phase 3):
 
 ✅ Tables
    - predictions (main table)
-   - audit_logs (HIPAA trail)
+   - audit_logs (audit trail)
    - patients (with encrypted PHI)
    - conditions (DDxPlus)
    - evidences (DDxPlus)
@@ -276,7 +276,7 @@ Timeline: 2-3 hours for experienced React dev
 |----------|----------|--------|
 | Hardcoded credenciales | Migrate to .env | ✅ FIXED |
 | No autenticación | JWT framework | ✅ FIXED |
-| No encriptación | Fernet AES-256 | ✅ FIXED |
+| No encriptación | Fernet AES-128 | ✅ FIXED |
 | Logging no seguro | AuditLogger con anonymization | ✅ FIXED |
 | Modelos no integrados | ModelRepository + SimulatedPhase2Model | ✅ FIXED |
 
@@ -451,7 +451,7 @@ print(Fernet.generate_key().decode())  # → Use as ENCRYPTION_KEY
 └─────────────┘ └──────────────┘
 
 Security Layer: JWT + Encryption + Audit Trail
-Compliance: HIPAA Ready ✅
+Compliance: sin auditoría externa
 ```
 
 ---
@@ -462,7 +462,7 @@ Compliance: HIPAA Ready ✅
 - **Estado**: 🟢 MVP READY
 - **Score**: 82/100
 - **Tests**: 6/6 ✅
-- **Security**: HIPAA Compliant ✅
+- **Security**: autenticación y cifrado; sin certificación HIPAA
 - **ML Models**: 4/4 Loaded ✅
 - **Backend**: Fully Functional ✅
 - **Frontend**: Ready for Implementation 📦

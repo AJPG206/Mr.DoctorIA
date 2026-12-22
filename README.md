@@ -11,7 +11,7 @@
 ### Objetivos Principales
 ✅ Automatizar procesos administrativos y clínicos  
 ✅ Mejorar toma de decisiones médicas con IA  
-✅ Garantizar HIPAA compliance y privacidad de datos  
+✅ Proteger la privacidad de los datos (sin certificación HIPAA por ahora)  
 ✅ Proporcionar interfaz intuitiva para médicos  
 ✅ Validar resultados con métricas clínicas robustas
 
@@ -111,17 +111,37 @@ npm start
 - [ ] Análisis de patrones epidemiológicos
 
 ### Cumplimiento Normativo
-- [ ] Encriptación HIPAA-compliant
+- [x] Cifrado de los datos clínicos de pacientes
+- [ ] Auditoría y certificación HIPAA
 - [ ] Audit logs
 - [ ] Control de acceso basado en roles
 - [ ] Anonimización de datos
 
 ---
 
+## 👤 Usuarios y clave de cifrado
+
+No hay usuario de demostración. Desde la raíz del proyecto, con `SECRET_KEY` y
+`ENCRYPTION_KEY` definidas en `.env` (ver `.env.example`):
+
+```bash
+# Crea las tablas si faltan, y el usuario. Pide la contraseña
+python -m backend.scripts.create_user <usuario>
+
+# Solo si ya tenías pacientes guardados sin cifrar. Haz antes una copia de seguridad
+python -m backend.scripts.encrypt_existing_data
+```
+
+Guarda `ENCRYPTION_KEY` en un lugar seguro: si se pierde, los datos no se pueden recuperar.
+
+---
+
 ## 🔐 Consideraciones de Seguridad
 
 ⚠️ **CRÍTICO**: Este proyecto maneja datos sensibles de salud  
-- Toda información de pacientes debe estar encriptada
+- Todos los endpoints de pacientes y predicciones guardadas exigen iniciar sesión
+- Edad, género, historia clínica, diagnósticos y notas se guardan cifrados con `ENCRYPTION_KEY`
+- `patient_id` no se cifra: usa un código interno, nunca una cédula ni un nombre
 - Ningún dato real debe usarse en desarrollo/testing
 - Implementar RBAC (Role-Based Access Control)
 - Documentar todas las operaciones sensibles
@@ -141,11 +161,11 @@ Consultar los archivos en la carpeta `docs/`:
 ## 🧪 Testing
 
 ```bash
-# Tests unitarios
-pytest tests/unit
+# Todas las pruebas, con SQLite
+pytest
 
-# Tests de integración
-pytest tests/integration
+# Con PostgreSQL. Usa una base desechable: sus tablas se borran
+TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/pruebas pytest
 
 # Coverage
 pytest --cov=backend tests/

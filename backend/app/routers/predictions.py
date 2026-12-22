@@ -1,28 +1,41 @@
 """
 Prediction endpoints for ML model inference
-HIPAA-compliant - All endpoints require authentication
+All endpoints require authentication
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from typing import Optional, List
+from typing import Optional
 import logging
 
 from backend.app.database import get_db
-from backend.app.schemas.schemas import PredictionCreate, PredictionResponse, PredictionRequest
-from backend.app.models.database_models import Prediction
+from backend.app.schemas.schemas import PredictionRequest
+from backend.app.models.database_models import Patient, Prediction
 from backend.app.services.ml_service import PredictionService, DataService
-from backend.app.utils.security import verify_token, AuditLogger, get_current_user
+from backend.app.utils.encryption import EncryptionError, require_encryption
+from backend.app.utils.security import AuditLogger, get_current_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/predictions",
     tags=["Predictions"],
+    dependencies=[Depends(get_current_user), Depends(require_encryption)],
 )
 
 # Initialize ML service (singleton)
 prediction_service = PredictionService()
+
+
+def get_patient_or_404(db: Session, patient_id: str) -> Patient:
+    """Find a patient by the identifier used in the API, not the database id"""
+    patient = db.query(Patient).filter(Patient.patient_id == patient_id).first()
+    if not patient:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Patient not found"
+        )
+    return patient
 
 
 # ========== PROTECTED ENDPOINTS (ALL REQUIRE AUTH) ==========
@@ -35,7 +48,7 @@ async def create_prediction(
 ):
     """
     Create a new prediction using ML models
-    REQUIRES: Authentication token
+    REQUIRES: Authentication token and a registered patient
     
     Request body:
     {
@@ -47,6 +60,8 @@ async def create_prediction(
         "model_name": "gradient_boosting"
     }
     """
+    patient = get_patient_or_404(db, prediction.patient_id)
+    
     try:
         # Log the prediction attempt
         AuditLogger.log_access(
@@ -70,21 +85,15 @@ async def create_prediction(
         
         ml_result = prediction_service.make_prediction(
             model_name=model_name,
-            input_data=patient_data,
-            patient_id=prediction.patient_id
+            input_data=patient_data
         )
         
         # Validate clinical thresholds
         validation = prediction_service.validate_clinical_thresholds(ml_result)
         
-        # Save to database (create a patient ID as integer if needed)
-        try:
-            patient_id_int = int(prediction.patient_id) if prediction.patient_id.isdigit() else hash(prediction.patient_id) % 100000
-        except:
-            patient_id_int = hash(prediction.patient_id) % 100000
-        
+        # Save to database
         db_prediction = Prediction(
-            patient_id=patient_id_int,
+            patient_id=patient.id,
             model_name=model_name,
             prediction_text=ml_result.get("prediction_label", "Unknown"),
             prediction_data=ml_result,
@@ -119,13 +128,15 @@ async def create_prediction(
             "created_by": current_user
         }
     
+    except EncryptionError:
+        raise
     except Exception as e:
         db.rollback()
-        AuditLogger.log_error(current_user, str(e), {"type": "create_prediction"})
+        AuditLogger.log_error(current_user, type(e).__name__, {"type": "create_prediction"})
         logger.error(f"Prediction error: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create prediction: {str(e)}"
+            detail="Failed to create prediction"
         )
 
 
@@ -154,7 +165,7 @@ async def get_prediction(
     
     return {
         "id": prediction.id,
-        "patient_id": prediction.patient_id,
+        "patient_id": prediction.patient.patient_id,
         "diagnosis": prediction.prediction_text,
         "confidence": prediction.confidence_score,
         "model": prediction.model_name,
@@ -180,9 +191,10 @@ async def get_patient_predictions(
         "VIEW_PREDICTIONS"
     )
     
+    patient = get_patient_or_404(db, patient_id)
     predictions = db.query(Prediction).filter(
-        Prediction.patient_id == patient_id
-    ).all()
+        Prediction.patient_id == patient.id
+    ).order_by(Prediction.id).all()
     
     return [
         {
@@ -200,13 +212,13 @@ async def get_patient_predictions(
 @router.patch("/{prediction_id}/validate")
 async def validate_prediction(
     prediction_id: int,
-    clinician_notes: Optional[str] = None,
+    clinician_notes: Optional[str] = Body(default=None, embed=True),
     db: Session = Depends(get_db),
     current_user: str = Depends(get_current_user)
 ):
     """
     Validate prediction by clinician
-    REQUIRES: Authentication token + Clinician role
+    REQUIRES: Authentication token
     """
     prediction = db.query(Prediction).filter(Prediction.id == prediction_id).first()
     if not prediction:
@@ -220,7 +232,7 @@ async def validate_prediction(
         current_user,
         "VALIDATE_PREDICTION",
         f"prediction/{prediction_id}",
-        {"clinician": current_user, "notes": clinician_notes}
+        {"clinician": current_user}
     )
     
     prediction.validated_by_clinician = True
@@ -247,10 +259,10 @@ async def get_prediction_metrics(
     Get clinical metrics summary
     REQUIRES: Authentication token
     """
-    predictions = db.query(Prediction).all()
+    scores = db.query(Prediction.confidence_score).all()
     metrics = DataService.calculate_clinical_metrics([
-        {"confidence": p.confidence_score}
-        for p in predictions
+        {"confidence": score}
+        for (score,) in scores
     ])
     
     AuditLogger.log_access(current_user, "VIEW_METRICS", "predictions")

@@ -12,13 +12,13 @@
 ┌─────────────────────────────────────────────────────────┐
 │              Backend API (FastAPI)                       │
 │  ┌────────────────────────────────────────────────┐     │
-│  │  Authentication | RBAC | HIPAA Compliance     │     │
+│  │  Authentication | Encryption | Audit logs     │     │
 │  └────────────────────────────────────────────────┘     │
 │  ┌──────────────┐  ┌──────────────┐  ┌────────────┐    │
 │  │   Routers    │  │  Services    │  │  Utilities │    │
 │  │              │  │              │  │            │    │
 │  │ Patients     │  │ Predictions  │  │ Security   │    │
-│  │ Predictions  │  │ Data Process │  │ HIPAA Logs │    │
+│  │ Predictions  │  │ Data Process │  │ Audit Logs │    │
 │  │ Reports      │  │              │  │            │    │
 │  └──────────────┘  └──────────────┘  └────────────┘    │
 │                          ↓                               │
@@ -52,8 +52,8 @@
 - **User Authentication**: Secure login based on roles
 
 ### 2. Backend API (FastAPI)
-- **Authentication**: JWT tokens with HIPAA compliance
-- **RBAC**: Role-Based Access Control (Admin, Doctor, Lab Tech)
+- **Authentication**: JWT tokens, users stored with bcrypt hashes
+- **Roles**: Not implemented yet, every user can see every patient
 - **API Endpoints**:
   - `/api/v1/patients/` - Patient CRUD operations
   - `/api/v1/predictions/` - Prediction management
@@ -63,8 +63,8 @@
 ### 3. Database (PostgreSQL)
 - **Patient Table**: De-identified patient information
 - **Prediction Table**: Model predictions with validation status
-- **Audit Log Table**: HIPAA-compliant activity logging
-- **Encryption**: All PHI encrypted at rest
+- **Audit Log Table**: Defined but not used yet, events go to the server log
+- **Encryption**: Age, gender, medical history, diagnoses and clinician notes are encrypted (Fernet). `patient_id` is not, so it must never be a real identity number
 
 ### 4. ML Pipeline
 - **Training Pipeline**: Data preprocessing, model training, validation
@@ -78,7 +78,7 @@
 ```
 1. Patient Data Input (Frontend)
                 ↓
-2. API Validation & HIPAA Check (Backend)
+2. API Validation & Authentication (Backend)
                 ↓
 3. Data Preprocessing (ML Service)
                 ↓
@@ -90,7 +90,7 @@
                 ↓
 7. Response to Frontend for Clinician Review
                 ↓
-8. Audit Log Entry (HIPAA)
+8. Audit Log Entry
 ```
 
 ## Security Architecture
@@ -100,7 +100,7 @@
 - **Audit Logging**: Every operation logged with timestamp and user
 - **Data Anonymization**: Patient names and identifiers never stored
 - **Session Management**: Token expiration and refresh
-- **Compliance**: HIPAA-compliant data handling
+- **Compliance**: No external audit or HIPAA certification
 
 ## Deployment Architecture
 

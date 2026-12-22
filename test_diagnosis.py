@@ -3,8 +3,9 @@ Test diagnosis predictions with different symptoms
 Verifies that the ML service now properly diagnoses based on symptoms
 """
 
-import requests
 import json
+import os
+import requests
 import time
 
 BASE_URL = "http://localhost:8000"
@@ -60,7 +61,10 @@ def login():
     print("🔐 Autenticando...")
     response = requests.post(
         LOGIN_URL,
-        params={"username": "demo", "password": "demo"}
+        json={
+            "username": os.environ["DOCTORIA_USER"],
+            "password": os.environ["DOCTORIA_PASSWORD"],
+        }
     )
     
     if response.status_code != 200:
@@ -79,13 +83,19 @@ def test_prediction(token, symptoms, test_name):
     }
     
     payload = {
-        "patient_id": f"TEST_{int(time.time())}",
+        "patient_id": f"TEST_{time.time_ns()}",
         "symptoms": symptoms,
         "age": 35,
         "gender": "M",
         "severity": 6,
         "model_name": "gradient_boosting"
     }
+    
+    requests.post(
+        f"{BASE_URL}/api/v1/patients/",
+        json={"patient_id": payload["patient_id"]},
+        headers=headers
+    )
     
     response = requests.post(
         PREDICT_URL,

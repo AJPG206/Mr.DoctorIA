@@ -50,7 +50,7 @@ Capacidad:
 ├─ Diagnosis prediction
 ├─ Confidence scoring
 ├─ Clinical significance determination
-└─ HIPAA-compliant predictions
+└─ Authenticated predictions
 ```
 
 **Evidencia**: `/ml_models/inference/model_loader.py` (350+ líneas)
@@ -89,7 +89,7 @@ Pipeline Completo:
 │  ├─ Confidence (0-100%)
 │  ├─ Clinical significance (HIGH/MOD/LOW)
 │  └─ Metrics (sensitivity, specificity)
-└─ Status: HIPAA compliant
+└─ Status: sin certificación HIPAA
 
 Accuracy:
 ├─ Train: 100% (overfitting signal)
@@ -107,7 +107,7 @@ Implementado:
 ├─ Frontend React (estructura lista)
 ├─ API REST endpoints (8 endpoints)
 ├─ JWT authentication (protocolo seguro)
-├─ HIPAA audit logging
+├─ Audit logging
 ├─ Real-time API responses
 └─ Patient dashboard (planned)
 

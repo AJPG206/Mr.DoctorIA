@@ -28,7 +28,7 @@
 ### Propósito
 Mr.DoctorIA es un **sistema de automatización de procesos clínicos basado en IA** para hospitales/clínicas que:
 - Automatiza toma de decisiones diagnósticas
-- Mantiene cumplimiento HIPAA
+- Busca proteger los datos de salud (sin certificación HIPAA)
 - Valida resultados con métricas clínicas
 - Participa en HSIL Hackathon 2026 (Harvard School of Public Health)
 
@@ -76,11 +76,11 @@ Mr.DoctorIA es un **sistema de automatización de procesos clínicos basado en I
    - stored in env variables
 
 ✅ Encryption
-   - Fernet (AES-256) para PHI
-   - enabled/disabled vía ENABLE_ENCRYPTION env
+   - Fernet (AES-128-CBC + HMAC) para PHI
+   - obligatorio: requiere ENCRYPTION_KEY
    - encryption key from ENCRYPTION_KEY env
 
-✅ HIPAA Audit Logging
+✅ Audit Logging
    - AuditLogger class en security.py
    - logs: timestamp, user_id (anon), action, resource
    - automatic patient ID masking en logs
@@ -313,7 +313,7 @@ PydanticDeprecatedSince20: Support for class-based `config` is deprecated
 │              PostgreSQL Database                             │
 │  - predictions table (audit trail)                          │
 │  - patients table (PHI encrypted)                           │
-│  - audit_logs table (HIPAA compliance)                      │
+│  - audit_logs table                                         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -333,7 +333,7 @@ Layer 3: Authorization
   ✅ Nivel de rol (admins/clinicians) TODO en FASE 3
 
 Layer 4: Encryption
-  ✅ EncryptionManager (Fernet AES-256)
+  ✅ EncryptionManager (Fernet AES-128)
   ✅ PHI encriptado en DB (configurable)
 
 Layer 5: Audit & Logging
@@ -377,7 +377,7 @@ Layer 5: Audit & Logging
 #### C. Encryption
 ```python
 ✅ EncryptionManager:
-   - Fernet (AES-256)
+   - Fernet (AES-128-CBC + HMAC)
    - encrypt(data: str) → encrypted bytes
    - decrypt(data: bytes) → plaintext str
    - Keyed with ENCRYPTION_KEY from env
@@ -415,7 +415,7 @@ Layer 5: Audit & Logging
 | SQL Injection | ✅ | SQLAlchemy ORM previene esto |
 | Environment File | ✅ | .env en .gitignore, nunca committed |
 
-### Checklist HIPAA
+### Controles de seguridad (no equivalen a una certificación HIPAA)
 
 ```
 ✅ Autenticación: JWT implementado
@@ -463,7 +463,7 @@ Total: 4/4 modelos cargados exitosamente
    → Retorna {is_valid: bool, confidence_gap, requires_review}
 
 4. DataService.calculate_clinical_metrics()
-   → Calcula sensitivity (95%), specificity (92%), PPV (88%), NPV (96%)
+   → sensitivity, specificity, PPV y NPV son null: faltan diagnósticos confirmados
    → Retorna metrics dict
 
 5. AuditLogger.log_clinical_event()
@@ -476,8 +476,7 @@ Total: 4/4 modelos cargados exitosamente
   "diagnosis": "Condition A",
   "confidence": 92.3,
   "clinical_significance": "HIGH",
-  "validation": {"is_valid": true, "requires_review": false},
-  "metrics": {"sensitivity": 95, "specificity": 92}
+  "validation": {"is_valid": true, "requires_review": false}
 }
 ```
 

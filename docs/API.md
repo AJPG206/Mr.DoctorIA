@@ -6,10 +6,23 @@ http://localhost:8000/api/v1
 ```
 
 ## Authentication
-All endpoints (except `/health`) require Bearer token in header:
+Patient, prediction and user endpoints require a Bearer token in the header:
 ```
 Authorization: Bearer <token>
 ```
+The exceptions are `/health`, `/auth/login`, `/predictions/demo` (stores nothing), the public
+dataset, voice, and the messaging webhooks.
+
+#### Login
+```http
+POST /auth/login
+Content-Type: application/json
+
+{"username": "<user>", "password": "<password>"}
+```
+**Response**: `{"access_token": "...", "token_type": "bearer", "expires_in": 1800}`
+
+Users are created with `python -m backend.scripts.create_user <username>`.
 
 ---
 
@@ -46,7 +59,7 @@ GET /patients/?skip=0&limit=100
     "gender": "M",
     "medical_history": "...",
     "created_at": "2026-03-29T10:00:00Z",
-    "updated_at": "2026-03-29T10:00:00Z"
+    "updated_at": null
   }
 ]
 ```
@@ -64,7 +77,7 @@ GET /patients/{patient_id}
   "gender": "M",
   "medical_history": "...",
   "created_at": "2026-03-29T10:00:00Z",
-  "updated_at": "2026-03-29T10:00:00Z"
+  "updated_at": null
 }
 ```
 
@@ -94,14 +107,12 @@ GET /predictions/{prediction_id}
 {
   "id": 1,
   "patient_id": "PAT001",
-  "model_name": "diagnosis_model_v1",
-  "prediction_data": {
-    "diagnosis": "Type 2 Diabetes",
-    "confidence": 0.92
-  },
-  "confidence_score": 0.92,
-  "validated_by_clinician": false,
-  "created_at": "2026-03-29T11:00:00Z"
+  "diagnosis": "Bronquitis",
+  "confidence": 0.71,
+  "model": "gradient_boosting",
+  "validated": false,
+  "created_at": "2026-03-29T11:00:00Z",
+  "notes": null
 }
 ```
 
@@ -112,14 +123,13 @@ Content-Type: application/json
 
 {
   "patient_id": "PAT001",
-  "model_name": "diagnosis_model_v1",
-  "confidence_score": 0.92,
-  "prediction_data": {
-    "diagnosis": "Type 2 Diabetes",
-    "probability": 0.92
-  }
+  "symptoms": ["fiebre", "tos"],
+  "age": 45,
+  "gender": "M",
+  "severity": 6
 }
 ```
+The patient must exist, otherwise the response is `404`.
 
 #### Get Patient Predictions
 ```http
@@ -129,6 +139,9 @@ GET /predictions/patient/{patient_id}
 #### Validate Prediction
 ```http
 PATCH /predictions/{prediction_id}/validate
+Content-Type: application/json
+
+{"clinician_notes": "Optional"}
 ```
 **Response**:
 ```json
@@ -140,6 +153,16 @@ PATCH /predictions/{prediction_id}/validate
 ---
 
 ## Error Responses
+
+### 401 Unauthorized
+```json
+{
+  "detail": "Invalid or expired token"
+}
+```
+
+### 503 Service Unavailable
+`ENCRYPTION_KEY` is missing or does not match the stored data.
 
 ### 400 Bad Request
 ```json
