@@ -5,6 +5,15 @@ HIPAA-compliant security built-in
 """
 
 import logging
+import sys
+from pathlib import Path
+
+# The code imports `backend` and `ml_models` from the project root. Running
+# `python main.py` or `uvicorn main:app` from backend/ does not add the root.
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
