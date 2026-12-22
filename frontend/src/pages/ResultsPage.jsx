@@ -207,7 +207,7 @@ export default function ResultsPage({ diagnosis }) {
   const isEmergency = urgencyLevel === URGENCY.EMERGENCY;
   // En una emergencia no se muestran consejos para casa
   const recommendations = (!isEmergency && DIAGNOSIS_RECOMMENDATIONS[diagnosis.diagnosis]) || {
-    explanation: diagnosis.message || 'Este síntoma requiere evaluación médica.',
+    explanation: 'Este síntoma requiere evaluación médica.',
     recommendations: [
       isEmergency ? 'Llama al 123 o ve a urgencias ahora mismo' : 'Consulta con un profesional médico'
     ],
@@ -237,6 +237,9 @@ export default function ResultsPage({ diagnosis }) {
             >
               {urgency.label}
             </Text>
+            {diagnosis.message && (
+              <Text fontSize="sm" mt={2}>{diagnosis.message}</Text>
+            )}
           </Box>
 
           {/* Simple Explanation */}

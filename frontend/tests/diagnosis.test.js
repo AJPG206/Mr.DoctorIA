@@ -62,6 +62,11 @@ test('el nivel del servidor puede subir la urgencia, nunca bajarla', () => {
   assert.equal(urgency({ triage_level: 'routine', prediction_label: 'Neumonía' }), URGENCY.URGENT);
 });
 
+test('sin base suficiente se pide consulta, no se tranquiliza', () => {
+  const result = toDiagnosis({ triage_level: 'undetermined', prediction_label: null }, 2);
+  assert.equal(getUrgency(result), URGENCY.CONSULT);
+});
+
 test('la edad y la gravedad solo aceptan números válidos', () => {
   assert.equal(parseAge('25'), 25);
   assert.equal(parseAge('tengo 40 años'), 40);
