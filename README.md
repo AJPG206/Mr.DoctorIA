@@ -96,6 +96,18 @@ npm start
 
 ---
 
+## 🎤 Dictado por voz
+
+El micrófono del chat usa [faster-whisper](https://github.com/SYSTRAN/faster-whisper) en tu propio servidor. El audio no se guarda ni se envía a terceros, y el paciente revisa el texto antes de enviarlo.
+
+El modelo `small` ocupa unos 460 MB y se descarga de Hugging Face la primera vez que se usa. Para descargarlo antes de poner en marcha el servidor:
+
+```bash
+python -c "from faster_whisper import download_model; download_model('small')"
+```
+
+Se configura con `WHISPER_MODEL`, `WHISPER_DEVICE` y `WHISPER_COMPUTE_TYPE` (ver `.env.example`). Fuera de `localhost`, los navegadores solo permiten usar el micrófono con HTTPS.
+
 ## 📊 Características Principales
 
 ### Automation de Procesos

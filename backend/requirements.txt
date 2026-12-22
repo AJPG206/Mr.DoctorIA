@@ -29,6 +29,10 @@ torch==2.1.1
 transformers==4.35.2
 spacy==3.7.2
 
+# Speech to text (runs on this server)
+faster-whisper==1.2.1
+av==17.1.0  # faster-whisper 1.2.1 cannot decode audio with av 19
+
 # Integrations & APIs
 twilio==8.10.0
 redis==5.0.0
