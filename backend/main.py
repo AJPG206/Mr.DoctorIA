@@ -181,7 +181,7 @@ async def get_user_profile(current_user = Depends(verify_token)):
 
 # ========== API ROUTERS ==========
 
-from backend.app.routers import patients, predictions, dataset, voice
+from backend.app.routers import patients, predictions, dataset, voice, transcription
 from backend.app.integrations import whatsapp_router, sms_router
 
 # Include routers with auth protection
@@ -189,6 +189,7 @@ app.include_router(patients.router)
 app.include_router(predictions.router)
 app.include_router(dataset.router)
 app.include_router(voice.router)
+app.include_router(transcription.router)
 
 # Include integrations (some public, some protected)
 if whatsapp_router:

@@ -34,6 +34,17 @@ export const predictionService = {
     apiClient.patch(`/api/v1/predictions/${predictionId}/validate`),
 };
 
+// Voice transcription endpoint
+export const transcriptionService = {
+  create: (audio) => {
+    const form = new FormData();
+    form.append('audio', audio, 'voz');
+    return apiClient.post('/api/v1/transcriptions', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+};
+
 // Health check
 export const healthCheck = () =>
   apiClient.get('/health');

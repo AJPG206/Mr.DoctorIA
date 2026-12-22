@@ -42,6 +42,12 @@ export default function ChatbotInterface({ onDiagnosis }) {
     setStep(CONVERSATION_STEPS.SINTOMAS);
   };
 
+  // El texto dictado se deja en el campo para que el paciente lo revise y lo envíe
+  const handleTranscription = (text) => {
+    if (step === CONVERSATION_STEPS.INICIO) askForSymptom();
+    setInputValue(text);
+  };
+
   const handleResponse = async (input) => {
     if (!input.trim()) return;
 
@@ -269,7 +275,7 @@ export default function ChatbotInterface({ onDiagnosis }) {
         </VStack>
 
         {/* Voice Input */}
-        <VoiceInput />
+        <VoiceInput onResult={handleTranscription} isDisabled={isLoading} />
       </VStack>
     </Box>
   );
